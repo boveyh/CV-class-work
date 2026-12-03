@@ -1,1 +1,60 @@
-# CV-class-work
+# 看见误差
+
+计算机视觉大作业。沿一张偏暗、倾斜的讲义理解灰度、去噪、旋正和分割，再用双图拼接观察匹配误差、投影与融合。四个入门实验可独立打开，另有 Sobel / Canny 预计算回放与三框 NMS。
+
+## 运行
+
+使用 Node.js 24。
+
+```powershell
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+生产目录为 `dist`。它带有图片、样例 JSON、Worker 和内嵌 WebAssembly 的 OpenCV.js，可在断开外网时通过本地静态服务冷启动。
+
+```powershell
+py -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+浏览器打开 [本地拼接深链接](http://127.0.0.1:8000/#/lab/splice?sample=campus-01)。使用本地 HTTP 让模块和 Worker 得到正确的同源加载环境。
+
+## 答辩步骤
+
+1. 从讲义路线开始。进入 Gamma 映射阶段，在 B 调低 Gamma 后用 B 的最终输出进入去噪。对比高斯和中值，再返回上一项，检查是否停在 Gamma 映射阶段。
+2. 打开双图拼接的校园预设，保留 A 默认参数，只改 B 的近邻比值。查看筛选数、RANSAC 内点、投影矢量和融合结果。
+3. 切到无重叠预设，查看算法停在哪一步。随后在受控合成图中展开 12 个独立检查点的残差。切换「预计算回放」可查看一套由 Python OpenCV 生成的固定结果。
+4. 打开三框 NMS。分数门槛 0.60 时，从 IoU 0.50 调到 0.75，保留集合由 P、R 变为 P、Q、R。随后把分数门槛提高到 0.80，确认只剩 P。
+
+## 样例与实现
+
+校园样例使用两张有明确许可的中国海洋大学科学馆实拍。来源、许可和加工说明见 [样例来源](public/samples/sources.html)。讲义、路牌、合成几何图案和 NMS 三框为项目自制。
+
+实时拼接在 Worker 中使用 OpenCV.js 4.12.0，缓存当前图对的 ORB 特征。默认参数为汉明距离近邻比值 0.75、RANSAC 阈值 3 px。合成检查点独立于特征匹配。重叠处等权融合。
+
+预计算图与匹配数据由 `scripts/generate_samples.py` 生成，软件依赖为 Python OpenCV、NumPy 和 Pillow。生成合成真值时，缩放包含像素中心偏移。
+
+```powershell
+py scripts/generate_samples.py science-a.jpg --alternate science-b.jpg --other sculpture.jpg
+```
+
+## 验收记录
+
+本机通过静态 HTTP 子路径测试生产包，浏览器只允许访问本地服务。Chrome 和 Edge 的拼接深链接能直接打开并刷新到校园预设的第一阶段。
+
+| 项目 | 单次本机实测 |
+| --- | --- |
+| 640 px 中值滤波 | 约 38 ms |
+| 960 px 校园图对改动近邻比值 | Chrome 123 ms，Edge 125 ms |
+| 校园图对 OpenCV.js 加载及初始化 | Chrome 552 ms，Edge 527 ms |
+| 受控合成图默认设置 | 12 个检查点中位误差 0.15 px |
+
+算法耗时取自 Worker。加载及初始化时间含本地 OpenCV.js 脚本读取。答辩电脑的计时需在现场复测。
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` 中的 GitHub Actions 在 `main` 更新后构建和发布。仓库 Pages 的发布源使用 **GitHub Actions**。Vite 使用相对 base，深链接通过 Hash 路由定位。
+
+[Pages 拼接入口](https://boveyh.github.io/CV-class-work/#/lab/splice?sample=campus-01) · [GitHub Pages 发布配置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Vite 静态部署](https://vite.dev/guide/static-deploy)
