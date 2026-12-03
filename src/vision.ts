@@ -70,9 +70,9 @@ export function sobelPreview(gray: Pixels) {
       const { gx, gy } = sobelAt(gray, { x, y })
       const strength = Math.min(1, Math.hypot(gx, gy) / 450)
       const i = 4 * (y * gray.width + x)
-      output.data[i] = 9 + strength * 132
-      output.data[i + 1] = 24 + strength * 213
-      output.data[i + 2] = 45 + strength * 210
+      output.data[i] = 13 + strength * 147
+      output.data[i + 1] = 32 + strength * 181
+      output.data[i + 2] = 24 + strength * 138
       output.data[i + 3] = 255
     }
   }

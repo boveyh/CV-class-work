@@ -1,0 +1,88 @@
+.cnn-page { --cnn-line: #dce4da; --cnn-ink: #233e34; }
+.cnn-page .lab-heading { margin-bottom: 22px; }
+.cnn-workbench { display: grid; grid-template-columns: minmax(165px, 215px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cnn-card { min-width: 0; background: #fff; border: 1px solid var(--cnn-line); border-radius: 13px; }
+.cnn-card h2 { font-size: 1.05rem; margin: 0; }
+.cnn-card h3 { font-size: .91rem; margin: 14px 0 4px; }
+.cnn-card p { color: #50675c; font-size: .85rem; line-height: 1.65; }
+.cnn-input { padding: 14px; }
+.digit-pad { display: block; width: 100%; max-width: 240px; height: auto; aspect-ratio: 1; margin: 10px 0 7px;
+  touch-action: none; border-radius: 9px; border: 1px solid #335247; background: #18312a; cursor: crosshair; }
+.digit-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.digit-actions button, .digit-actions select { min-height: 35px; font-size: .82rem; }
+.digit-result { display: flex; align-items: baseline; gap: 9px; min-height: 29px; color: var(--cnn-ink); }
+.digit-result b { font: 750 2rem/1 var(--mono); }
+.digit-result span { font-size: .83rem; }
+.prob-bars { display: grid; margin-top: 7px; gap: 1px; }
+.prob-bars > div { display: grid; grid-template-columns: 14px 1fr 6.1ch; align-items: center; gap: 6px; font: .74rem var(--mono); }
+.prob-bars > div span:last-child { text-align: right; }
+.prob-bars meter { width: 100%; height: 11px; }
+.prob-bars meter::-webkit-meter-bar { border: 0; background: #e3ebe1; border-radius: 3px; }
+.prob-bars meter::-webkit-meter-optimum-value { background: #3c846c; border-radius: 3px; }
+.cnn-card-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px; padding: 12px 14px; }
+.cnn-card-heading button { min-height: 34px; font-size: .82rem; padding: 5px 9px; }
+.scene-host { height: clamp(310px, 35vw, 425px); position: relative; background: #f5f7f1;
+  border-top: 1px solid var(--cnn-line); border-bottom: 1px solid var(--cnn-line); overflow: hidden; }
+.scene-host canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.scene-host canvas:active { cursor: grabbing; }
+.scene-host canvas:focus-visible { outline-offset: -3px; }
+.scene-host[data-webgl="unavailable"] { display: grid; place-items: center; padding: 16px; height: 125px; text-align: center; }
+.scene-toolbar { display: flex; gap: 8px 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 8px 13px; }
+.scene-toolbar > span { color: #4d6459; font-size: .77rem; }
+.scene-toolbar button { padding: 3px 7px; min-height: 30px; font-size: .76rem; }
+.cnn-flow { padding: 3px 13px 13px; }
+.tensor-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .76rem; color: var(--muted); margin-bottom: 9px; }
+.tensor-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.tensor-legend i { width: 10px; height: 10px; border-radius: 2px; background: #ba4821; }
+.tensor-legend span:nth-child(2) i { background: #dae3d5; }
+.tensor-legend span:nth-child(3) i { background: #11785e; }
+.tensor-legend small { font-size: inherit; }
+.cnn-stage-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cnn-stage-steps button { min-height: 41px; background: #f4f6ee; border-color: #d6e0d5; padding: 5px;
+  font-size: .87rem; white-space: nowrap; }
+.cnn-stage-steps button span { font-size: .76rem; margin-right: 5px; }
+.cnn-stage-steps button[aria-current] { color: #fff; background: var(--deep); border-color: var(--deep); }
+.cnn-play { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; justify-content: space-between; }
+.cnn-play button, .cnn-play select { min-height: 34px; padding: 5px 9px; font-size: .82rem; }
+.cnn-play label { font-size: .82rem; }
+.cnn-hint { margin-top: 6px; }
+.tensor-inspector { margin-top: 14px; }
+.tensor-inspector .cnn-card-heading { padding-bottom: 0; }
+.tensor-layout { display: grid; grid-template-columns: minmax(0, 285px) minmax(0, 1fr); gap: 18px; padding: 12px 14px 15px; }
+.tensor-layout .control { margin: 0 0 7px; }
+.tensor-layout .control select { min-height: 34px; }
+.tensor-grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0,1fr)); gap: 3px; }
+.tensor-grid button { background: var(--cell); padding: 0; min-height: 0; aspect-ratio: 1; border: 1px solid #1c2b251f; border-radius: 3px; }
+.tensor-grid button[aria-pressed="true"], .tensor-grid button:hover { background: var(--cell); border-color: #59291c; }
+.tensor-grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px #a45637; }
+.tensor-grid button:focus-visible { outline-offset: 0; z-index: 1; }
+.tensor-grid.output-grid button { color: #14352b; text-shadow: 0 0 3px #fff, 0 0 2px #fff; font: .71rem var(--mono); }
+.cell-explanation { padding: 8px 13px; border-radius: 7px; background: #f5f7ef; }
+.cell-explanation h3 { margin: 0 0 4px; }
+.cell-value { font-size: 1.3rem; color: #1b5b49; margin-bottom: 5px; }
+.cell-products { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; margin: 6px 0; max-width: 550px; }
+.cell-products span { border: 1px solid #d5e2d7; background: #fafcf7; padding: 3px; font: .72rem/1.35 var(--mono); }
+.model-notes { margin-top: 14px; padding: 12px 14px; }
+.model-notes p { margin-top: 6px; }
+.model-notes a { font-size: .82rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 800px) {
+  .cnn-workbench { grid-template-columns: minmax(0,1fr); }
+  .cnn-input { display: grid; grid-template-columns: minmax(95px, 140px) minmax(0,1fr); align-items: start; column-gap: 13px; }
+  .cnn-input h2 { grid-column: 1 / -1; }
+  .digit-pad { grid-row: span 5; }
+  .cnn-input > p { margin-top: 8px; }
+  .cnn-input h3 { margin-top: 8px; }
+  .prob-bars { grid-template-columns: 1fr 1fr; column-gap: 8px; margin-top: 4px; }
+  .tensor-layout { grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr); gap: 10px; }
+}
+@media (max-width: 510px) {
+  .scene-host { height: 295px; }
+  .cnn-input { grid-template-columns: minmax(87px,113px) minmax(0,1fr); }
+  .prob-bars { gap: 1px 5px; }
+  .prob-bars > div { grid-template-columns: 9px minmax(0, 1fr) 6.1ch; gap: 2px; font-size: .66rem; }
+  .cnn-stage-steps { gap: 4px; }
+  .cnn-stage-steps button { font-size: .75rem; padding: 2px; }
+  .cnn-stage-steps button span { display: block; margin-right: 0; }
+  .tensor-layout { grid-template-columns: minmax(0,1fr); }
+}

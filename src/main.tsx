@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { labs } from './labs.ts'
 import { Home } from './home.tsx'
@@ -9,6 +9,8 @@ import { asset } from './ui.tsx'
 import { Workbench } from './workbench.tsx'
 import type { Lab } from './vision.ts'
 import './style.css'
+
+const CnnLab = lazy(async () => ({ default: (await import('./cnn-lab.tsx')).CnnLab }))
 
 function Mark() {
   return <svg width="29" height="29" viewBox="0 0 29 29" aria-hidden="true">
@@ -41,6 +43,9 @@ function App() {
     : path === '/lab/splice' ? <Splice key={hash} requested={query.get('sample') ?? 'campus-01'} requestedStage={query.get('stage')} />
     : path === '/lab/edges' ? <EdgeReplay />
     : path === '/lab/nms' ? <NmsLab key={hash} requestedStage={query.get('stage')} />
+    : path === '/lab/cnn' ? <Suspense fallback={<main className="shell lab-page"><div className="canvas-placeholder" role="status">正在打开三维网格实验…</div></main>}>
+      <CnnLab key={hash} requestedLayer={query.get('layer')} />
+    </Suspense>
     : path.startsWith('/lab/') && Object.hasOwn(labs, lab) ? <Workbench key={hash} lab={lab} route={false} initialTheme={query.get('topic')} />
     : <Home />
   return <>
@@ -51,6 +56,7 @@ function App() {
         <a href="#/paths" aria-current={path === '/paths' ? 'page' : undefined}>学习路线</a>
         <a href="#/lesson" aria-current={path === '/lesson' ? 'page' : undefined}>讲义路线</a>
         <a href={spliceLink} aria-current={path === '/lab/splice' ? 'page' : undefined}>双图拼接</a>
+        <a href="#/lab/cnn" aria-current={path === '/lab/cnn' ? 'page' : undefined}>CNN 三维</a>
       </nav>
     </div></header>
     {body}

@@ -107,4 +107,14 @@ export const tracks = [
       { name: '逐框筛选', output: '保留框', href: '#/lab/nms?stage=1' },
     ],
   },
+  {
+    id: 'cnn', name: '从手写像素到数字分类', focus: '神经网络', href: '#/lab/cnn',
+    result: '沿三维网格查看每层张量，观察一个手写数字怎样变成分类结果。',
+    units: [
+      { name: '读入数字', output: '8×8 像素', href: '#/lab/cnn?layer=0' },
+      { name: '提取特征', output: '六张卷积特征图', href: '#/lab/cnn?layer=1' },
+      { name: '压缩网格', output: '4×4 池化特征', href: '#/lab/cnn?layer=3' },
+      { name: '查看分类', output: '十类概率', href: '#/lab/cnn?layer=4' },
+    ],
+  },
 ] as const

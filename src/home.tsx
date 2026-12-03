@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { tracks } from './learning.ts'
 import { labs, labOrder } from './labs.ts'
-import { PixelsView, readImage } from './ui.tsx'
+import { asset, PixelsView, readImage } from './ui.tsx'
 import { analyze, rgbAt, sobelAt, sobelPreview, type Pixels } from './vision.ts'
 
 const demoModes = {
@@ -12,6 +12,7 @@ const demoModes = {
 type Mode = keyof typeof demoModes
 
 function SignalDemo() {
+  const demo = useRef<HTMLElement>(null)
   const [input, setInput] = useState<Pixels>()
   const [error, setError] = useState(false)
   const [mode, setMode] = useState<Mode>('edge')
@@ -21,10 +22,15 @@ function SignalDemo() {
   const [end, setEnd] = useState(80)
   useEffect(() => {
     let current = true
-    readImage('campus-01-b.jpg', 480).then(pixels => {
-      if (current) setInput(pixels)
-    }).catch(() => { if (current) setError(true) })
-    return () => { current = false }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      readImage('campus-01-b.jpg', 480).then(pixels => {
+        if (current) setInput(pixels)
+      }).catch(() => { if (current) setError(true) })
+    }, { threshold: .15 })
+    observer.observe(demo.current!)
+    return () => { current = false; observer.disconnect() }
   }, [])
   useEffect(() => {
     if (!input || introRan) return
@@ -54,7 +60,7 @@ function SignalDemo() {
       : mode === 'smooth' ? 'Y ' + rgbAt(stages.gray, x, y)[0] + ' → ' + rgbAt(active, x, y)[0]
         : 'RGB ' + rgbAt(input, x, y).join('/') + ' → Y ' + rgbAt(active, x, y)[0]
   const selectMode = (next: Mode) => { setPlaying(false); setProgress(52); setMode(next) }
-  return <section className="signal-demo" aria-label="实时图像扫描演示">
+  return <section className="signal-demo" ref={demo} aria-label="实时图像扫描演示">
     <div className="demo-heading">
       <h2><span className="signal-state" aria-hidden="true" />图像计算演示</h2>
       <span className="mono">{input ? input.width + ' × ' + input.height + ' px' : '—'}</span>
@@ -95,7 +101,8 @@ function TrackIcon({ type }: { type: string }) {
   return <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
     {type === 'document' ? <path d="M7 3h12l6 6v20H7zM19 3v7h6M11 15h10m-10 5h10m-10 5h6" />
       : type === 'structure' ? <path d="m4 8 10-4 2 11-10 4zM17 17l10-4 2 11-10 4zM8 11l13 9M13 8l13 9M9 16l13 9" />
-        : <path d="M4 5h16v16H4zM12 11h16v16H12zM12 11h8v10h-8z" />}
+        : type === 'cnn' ? <path d="M3 7h11v15H3zM7 7v15m3-15v15M3 12h11M3 17h11m3-7h7v12h-7zm10 3h2v9h-2z" />
+          : <path d="M4 5h16v16H4zM12 11h16v16H12zM12 11h8v10h-8z" />}
   </svg>
 }
 
@@ -122,17 +129,21 @@ export function Home({ paths = false }: { paths?: boolean }) {
     { name: 'Sobel 与 Canny', copy: '观察方向梯度、非极大值抑制和强弱边缘连接。', url: '#/lab/edges' },
     { name: '双图拼接', copy: '查看 ORB 匹配、RANSAC 内点、单应投影和融合。', url: '#/lab/splice?sample=campus-01' },
     { name: '三框 NMS', copy: '手算交并比并逐框检查哪一个候选被抑制。', url: '#/lab/nms' },
+    { name: 'CNN 三维网格', copy: '沿着网格观察手写数字在各层的变化，点选任意格读取计算值。', url: '#/lab/cnn' },
   ]
   return <main className="shell home" id="main-content">
     {paths ? <header className="paths-heading"><h1>学习路线</h1><p>选择想解决的问题。每个节点标出你将看到的中间结果。</p></header>
       : <section className="hero">
         <div className="hero-copy">
           <h1>计算机视觉<span>可视化平台</span></h1>
-          <p>从一张图片出发，理解像素怎样变成边缘、匹配点和检测结果。跟着路线做实验，再用 A/B 对照检验每一步。</p>
+          <p>从像素和轮廓出发，做完一次图像修复、拼接或数字分类。拖动、点选，对照算法中每一步的变化。</p>
           <div className="actions hero-actions"><a className="primary button" href="#/paths">查看学习路线</a>
-            <a className="button" href="#/lesson">开始讲义修复</a></div>
+            <a className="button" href="#/lab/cnn">体验 CNN 三维网格</a></div>
         </div>
-        <SignalDemo />
+        <figure className="hero-figure"><img src={asset('vision-arch.webp')} width={1440} height={960}
+          alt="赤陶拱门与两块独立展板，分别呈现像素化和线条轮廓" fetchPriority="high" />
+          <figcaption>实物、像素与轮廓</figcaption>
+        </figure>
       </section>}
     <section className="routes-section" aria-labelledby={paths ? undefined : 'learning-paths'} aria-label={paths ? '全部学习路线' : undefined}>
       {!paths && <div className="section-heading"><h2 id="learning-paths">学习路线</h2><p>从一个问题进入，沿算法步骤找到结果。</p></div>}
@@ -144,5 +155,10 @@ export function Home({ paths = false }: { paths?: boolean }) {
         <h3>{item.name}</h3><p>{item.copy}</p>
       </a>)}</div>
     </section>
+    {!paths && <section className="home-demo">
+      <div><h2>同一张图，三种算法</h2>
+        <p>切换灰度、高斯和 Sobel，再拖动扫描线，对照同一位置的原图、处理结果和数值。</p></div>
+      <SignalDemo />
+    </section>}
   </main>
 }
