@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { CnnScene, tensorColor } from './cnn-scene.tsx'
-import { extent, forward, inputGradients, inputPatch, layerHints, layerNames, poolWindow,
+import { extent, forward, inputGradients, inputPatch, layerHints, layerNames, poolWindow, sourceCells,
   type Cell, type CnnRun, type DigitModel, type Tensor } from './cnn.ts'
 import { format, sampleJson } from './ui.tsx'
 import './cnn.css'
@@ -157,6 +157,7 @@ function CnnWorkspace({ model, initialLayer }: { model: DigitModel; initialLayer
   const run = useMemo(() => forward(pixels, model), [pixels, model])
   const digit = target ?? run.prediction
   const layers = useMemo(() => backward ? inputGradients(run, model, digit) : run.layers, [backward, run, model, digit])
+  const sources = useMemo(() => backward ? [] : sourceCells(cell), [cell, backward])
   const hasInk = pixels.some(value => value > .01)
   const setInput = (next: number[]) => {
     setPixels(next); setTarget(undefined); setPlaying(false)
@@ -218,7 +219,12 @@ function CnnWorkspace({ model, initialLayer }: { model: DigitModel; initialLayer
             <button aria-pressed={backward} onClick={() => changeDirection(true)}>反向梯度</button>
           </div>
         </div>
-        <CnnScene layers={layers} cell={cell} backward={backward} onPick={next => { setPlaying(false); setCell(next) }} />
+        <CnnScene layers={layers} cell={cell} backward={backward} sources={sources}
+          onPick={next => { setPlaying(false); setCell(next) }} />
+        {sources.length > 0 && <p className="cnn-source-note">
+          <strong>绿框：来自{layerNames[sources[0].layer]}层的 {sources.length} 个格子</strong>
+          <span>橙框：当前选中的输出</span>
+        </p>}
         <div className="cnn-flow">
           <div className="tensor-legend">
             <span><i />负值</span><span><i />零</span><span><i />正值</span>

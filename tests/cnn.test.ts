@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { forward, inputGradients, type DigitModel } from '../src/cnn.ts'
+import { forward, inputGradients, sourceCells, type DigitModel } from '../src/cnn.ts'
 
 const model: DigitModel = JSON.parse(readFileSync(new URL('../public/samples/digit-model.json', import.meta.url), 'utf8'))
 
@@ -31,4 +31,13 @@ test('the input gradient of a selected logit agrees with finite differences', ()
     const numeric = (forward(after, model).logits[digit] - forward(before, model).logits[digit]) / (2 * epsilon)
     assert.ok(Math.abs(numeric - gradients[0].planes[0][index]) < 1e-6)
   }
+})
+
+test('the 3D probe points to the actual convolution, ReLU and pooling inputs', () => {
+  assert.deepEqual(sourceCells({ layer: 1, channel: 4, index: 0 }).map(cell => cell.index), [0, 1, 8, 9])
+  assert.deepEqual(sourceCells({ layer: 2, channel: 3, index: 11 }), [{ layer: 1, channel: 3, index: 11 }])
+  const pooling = sourceCells({ layer: 3, channel: 2, index: 5 })
+  assert.deepEqual(pooling.map(cell => cell.index), [18, 19, 26, 27])
+  assert.ok(pooling.every(cell => cell.layer === 2 && cell.channel === 2))
+  assert.deepEqual(sourceCells({ layer: 4, channel: 0, index: 3 }), [])
 })

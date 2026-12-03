@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { tracks } from './learning.ts'
-import { labs, labOrder } from './labs.ts'
-import { asset, PixelsView, readImage } from './ui.tsx'
+import { pathLink, tracks } from './learning.ts'
+import { ExperimentCards } from './learning-pages.tsx'
+import { PixelsView, readImage } from './ui.tsx'
 import { analyze, rgbAt, sobelAt, sobelPreview, type Pixels } from './vision.ts'
 
 const demoModes = {
@@ -112,7 +112,7 @@ function TrackList() {
       <div className="track-intro">
         <span className="track-icon"><TrackIcon type={track.id} /></span>
         <div><p className="track-focus">{track.focus}</p><h3>{track.name}</h3><p>{track.result}</p></div>
-        <a className="button track-start" href={track.href}>开始路线</a>
+        <a className="button track-start" href={pathLink(track.id)}>路线详情<span className="sr-only">：{track.name}</span></a>
       </div>
       <ol className="track-flow">
         {track.units.map((unit, index) => <li key={unit.name}><a href={unit.href}>
@@ -123,42 +123,24 @@ function TrackList() {
   </div>
 }
 
-export function Home({ paths = false }: { paths?: boolean }) {
-  const items = [
-    ...labOrder.map(lab => ({ name: labs[lab].title, copy: labs[lab].summary, url: '#/lab/' + lab })),
-    { name: 'Sobel 与 Canny', copy: '观察方向梯度、非极大值抑制和强弱边缘连接。', url: '#/lab/edges' },
-    { name: '双图拼接', copy: '查看 ORB 匹配、RANSAC 内点、单应投影和融合。', url: '#/lab/splice?sample=campus-01' },
-    { name: '三框 NMS', copy: '手算交并比并逐框检查哪一个候选被抑制。', url: '#/lab/nms' },
-    { name: 'CNN 三维网格', copy: '沿着网格观察手写数字在各层的变化，点选任意格读取计算值。', url: '#/lab/cnn' },
-  ]
+export function Home() {
   return <main className="shell home" id="main-content">
-    {paths ? <header className="paths-heading"><h1>学习路线</h1><p>选择想解决的问题。每个节点标出你将看到的中间结果。</p></header>
-      : <section className="hero">
-        <div className="hero-copy">
-          <h1>计算机视觉<span>可视化平台</span></h1>
-          <p>从像素和轮廓出发，做完一次图像修复、拼接或数字分类。拖动、点选，对照算法中每一步的变化。</p>
-          <div className="actions hero-actions"><a className="primary button" href="#/paths">查看学习路线</a>
-            <a className="button" href="#/lab/cnn">体验 CNN 三维网格</a></div>
-        </div>
-        <figure className="hero-figure"><img src={asset('vision-arch.webp')} width={1440} height={960}
-          alt="赤陶拱门与两块独立展板，分别呈现像素化和线条轮廓" fetchPriority="high" />
-          <figcaption>实物、像素与轮廓</figcaption>
-        </figure>
-      </section>}
-    <section className="routes-section" aria-labelledby={paths ? undefined : 'learning-paths'} aria-label={paths ? '全部学习路线' : undefined}>
-      {!paths && <div className="section-heading"><h2 id="learning-paths">学习路线</h2><p>从一个问题进入，沿算法步骤找到结果。</p></div>}
+    <section className="hero">
+      <div className="hero-copy">
+        <h1>计算机视觉<span>可视化平台</span></h1>
+        <p>拖动扫描线，比较同一位置的原图和算法结果。沿学习路线练习图像修复、拼接、检测后处理和数字分类。</p>
+        <div className="actions hero-actions"><a className="primary button" href="#/paths">查看学习路线</a>
+          <a className="button" href="#/lab/cnn">体验 CNN 三维网格</a></div>
+      </div>
+      <SignalDemo />
+    </section>
+    <section className="routes-section" aria-labelledby="learning-paths">
+      <div className="section-heading"><h2 id="learning-paths">学习路线</h2><p>从一个问题进入，沿算法步骤找到结果。</p></div>
       <TrackList />
     </section>
     <section className="catalog" aria-labelledby="experiments">
-      <div className="section-heading"><h2 id="experiments">实验目录</h2><p>可以直接打开任意实验。</p></div>
-      <div className="catalog-grid">{items.map(item => <a href={item.url} key={item.url} className="catalog-entry">
-        <h3>{item.name}</h3><p>{item.copy}</p>
-      </a>)}</div>
+      <div className="section-heading"><h2 id="experiments">实验目录</h2><a href="#/labs">打开实验目录</a></div>
+      <ExperimentCards />
     </section>
-    {!paths && <section className="home-demo">
-      <div><h2>同一张图，三种算法</h2>
-        <p>切换灰度、高斯和 Sobel，再拖动扫描线，对照同一位置的原图、处理结果和数值。</p></div>
-      <SignalDemo />
-    </section>}
   </main>
 }

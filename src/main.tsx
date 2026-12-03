@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { labs } from './labs.ts'
 import { Home } from './home.tsx'
+import { ExperimentDirectory, LearningPaths } from './learning-pages.tsx'
 import { spliceLink } from './learning.ts'
 import { EdgeReplay, NmsLab } from './replay.tsx'
 import { Splice } from './splice.tsx'
@@ -28,17 +29,21 @@ function route() {
 
 function App() {
   const [current, setCurrent] = useState(route)
+  const previousPath = useRef(current.path)
   useEffect(() => {
     const change = () => {
-      setCurrent(route())
-      window.scrollTo(0, 0)
+      const next = route()
+      if (next.path !== '/paths' || previousPath.current !== '/paths') window.scrollTo(0, 0)
+      previousPath.current = next.path
+      setCurrent(next)
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
   const { path, query, hash } = current
   const lab = path.split('/')[2] as Lab
-  const body = path === '/paths' ? <Home paths />
+  const body = path === '/paths' ? <LearningPaths trackId={query.get('track')} requestedStep={query.get('step')} />
+    : path === '/labs' ? <ExperimentDirectory />
     : path === '/lesson' ? <Workbench key={hash} lab="tone" route />
     : path === '/lab/splice' ? <Splice key={hash} requested={query.get('sample') ?? 'campus-01'} requestedStage={query.get('stage')} />
     : path === '/lab/edges' ? <EdgeReplay />
@@ -54,7 +59,7 @@ function App() {
       <nav aria-label="主导航">
         <a href="#/" aria-current={path === '/' ? 'page' : undefined}>首页</a>
         <a href="#/paths" aria-current={path === '/paths' ? 'page' : undefined}>学习路线</a>
-        <a href="#/lesson" aria-current={path === '/lesson' ? 'page' : undefined}>讲义路线</a>
+        <a href="#/labs" aria-current={path === '/labs' ? 'page' : undefined}>实验目录</a>
         <a href={spliceLink} aria-current={path === '/lab/splice' ? 'page' : undefined}>双图拼接</a>
         <a href="#/lab/cnn" aria-current={path === '/lab/cnn' ? 'page' : undefined}>CNN 三维</a>
       </nav>

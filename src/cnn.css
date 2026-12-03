@@ -31,6 +31,8 @@
 .scene-toolbar > span { color: #4d6459; font-size: .77rem; }
 .scene-toolbar button { padding: 3px 7px; min-height: 30px; font-size: .76rem; }
 .cnn-flow { padding: 3px 13px 13px; }
+.cnn-source-note { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0 13px 6px; color: #814225; }
+.cnn-source-note strong { color: #1b6745; }
 .tensor-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .76rem; color: var(--muted); margin-bottom: 9px; }
 .tensor-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .tensor-legend i { width: 10px; height: 10px; border-radius: 2px; background: #ba4821; }
@@ -65,7 +67,6 @@
 .model-notes { margin-top: 14px; padding: 12px 14px; }
 .model-notes p { margin-top: 6px; }
 .model-notes a { font-size: .82rem; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 800px) {
   .cnn-workbench { grid-template-columns: minmax(0,1fr); }
   .cnn-input { display: grid; grid-template-columns: minmax(95px, 140px) minmax(0,1fr); align-items: start; column-gap: 13px; }

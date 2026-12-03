@@ -64,9 +64,17 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
   scene.add(floor)
   const box = new BoxGeometry()
   const surface = new MeshLambertMaterial({ color: '#ffffff' })
-  const activeOutline = new LineSegments(new EdgesGeometry(box), new LineBasicMaterial({ color: '#9f4a25' }))
+  const edges = new EdgesGeometry(box)
+  const activeOutline = new LineSegments(edges, new LineBasicMaterial({ color: '#9f4a25' }))
   activeOutline.visible = false
   scene.add(activeOutline)
+  const sourceMaterial = new LineBasicMaterial({ color: '#1b6745' })
+  const sourceOutlines = Array.from({ length: 9 }, () => {
+    const outline = new LineSegments(edges, sourceMaterial)
+    outline.visible = false
+    scene.add(outline)
+    return outline
+  })
   const stageMaterial = new MeshLambertMaterial({ color: '#d0dfcf' })
   const activeStageMaterial = new MeshLambertMaterial({ color: '#83b79c' })
   const bases = stops.map(x => {
@@ -155,17 +163,22 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
     meshes = []
   }
 
-  const update = (layers: Tensor[], cell: Cell, reverse: boolean) => {
+  const update = (layers: Tensor[], cell: Cell, reverse: boolean, sources: Cell[]) => {
     clearContent()
     activeOutline.visible = false
+    sourceOutlines.forEach(outline => { outline.visible = false })
+    const sourceGroup = sources[0]
+    const outlineByIndex = new Map(sources.map(({ index }, i) => [index, sourceOutlines[i]]))
     layers.forEach((layer, layerIndex) => {
       const focused = layerIndex === cell.layer
+      const sourceLayer = sourceGroup?.layer === layerIndex
       const output = layerIndex === layers.length - 1
       const x = stops[layerIndex]
       const scale = layer.width > 4 ? .342 : .49
       const max = extent(layer)
-      const channels = layer.planes.map((_, i) => i).filter(i => !focused || i !== cell.channel)
-      if (focused) channels.push(cell.channel)
+      const foremost = focused ? cell.channel : sourceLayer ? sourceGroup.channel : undefined
+      const channels = layer.planes.map((_, i) => i).filter(i => i !== foremost)
+      if (foremost !== undefined) channels.push(foremost)
       channels.forEach((channel, order) => {
         const plane = layer.planes[channel]
         const distance = order - (channels.length - 1)
@@ -185,10 +198,12 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
           transform.updateMatrix()
           mesh.setMatrixAt(index, transform.matrix)
           mesh.setColorAt(index, tensorColor(value, output ? 1 : max, !reverse && layerIndex === 0))
-          if (focused && channel === cell.channel && index === cell.index) {
-            activeOutline.visible = true
-            activeOutline.position.copy(transform.position)
-            activeOutline.scale.copy(transform.scale).multiplyScalar(1.07)
+          const outline = focused && channel === cell.channel && index === cell.index ? activeOutline
+            : sourceLayer && channel === sourceGroup.channel ? outlineByIndex.get(index) : undefined
+          if (outline) {
+            outline.visible = true
+            outline.position.copy(transform.position)
+            outline.scale.copy(transform.scale).multiplyScalar(1.08)
           }
         })
         mesh.instanceMatrix.needsUpdate = true
@@ -236,7 +251,7 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
       labels.forEach(label => { label.material.map?.dispose(); label.material.dispose() })
       box.dispose(); surface.dispose(); stageMaterial.dispose(); activeStageMaterial.dispose()
       floor.geometry.dispose(); (floor.material as LineBasicMaterial).dispose()
-      activeOutline.geometry.dispose(); activeOutline.material.dispose()
+      edges.dispose(); activeOutline.material.dispose(); sourceMaterial.dispose()
       flow.geometry.dispose(); flow.material.dispose()
       baton.geometry.dispose(); baton.material.dispose()
       renderer.dispose()
@@ -245,8 +260,8 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
   }
 }
 
-export function CnnScene({ layers, cell, backward, onPick }: {
-  layers: Tensor[]; cell: Cell; backward: boolean; onPick: (cell: Cell) => void
+export function CnnScene({ layers, cell, backward, sources, onPick }: {
+  layers: Tensor[]; cell: Cell; backward: boolean; sources: Cell[]; onPick: (cell: Cell) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const viewer = useRef<ReturnType<typeof createViewer> | undefined>(undefined)
@@ -261,7 +276,7 @@ export function CnnScene({ layers, cell, backward, onPick }: {
     }
     return () => { viewer.current?.dispose(); viewer.current = undefined }
   }, [])
-  useEffect(() => { viewer.current?.update(layers, cell, backward) }, [layers, cell, backward])
+  useEffect(() => { viewer.current?.update(layers, cell, backward, sources) }, [layers, cell, backward, sources])
   return <section className="cnn-viewport" aria-label="三维 CNN 场景">
     <div className="scene-host" ref={host} data-webgl={unavailable ? 'unavailable' : 'enabled'}>
       {unavailable && <p role="status">当前浏览器的 WebGL 不可用。下方二维数值表仍可查看实际计算结果。</p>}

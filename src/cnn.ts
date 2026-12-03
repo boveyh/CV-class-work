@@ -44,6 +44,16 @@ export function poolWindow(index: number) {
   return [topLeft, topLeft + 1, topLeft + 8, topLeft + 9]
 }
 
+export function sourceCells(cell: Cell): Cell[] {
+  if (cell.layer === 1) {
+    return Array.from({ length: 9 }, (_, i) => patchIndex(cell.index, i))
+      .filter(index => index >= 0).map(index => ({ layer: 0, channel: 0, index }))
+  }
+  if (cell.layer === 2) return [{ ...cell, layer: 1 }]
+  if (cell.layer === 3) return poolWindow(cell.index).map(index => ({ ...cell, layer: 2, index }))
+  return []
+}
+
 function tensor(width: number, height: number, ...planes: number[][]): Tensor {
   return { width, height, planes }
 }

@@ -1,6 +1,7 @@
 import type { Lab, Parameters } from './vision.ts'
 
 export const spliceLink = '#/lab/splice?sample=campus-01'
+export const pathLink = (track: string, step = 0) => '#/paths?track=' + track + '&step=' + (step + 1)
 export type LessonId = Lab | 'edges' | 'splice' | 'nms'
 
 type Guide = {
@@ -82,39 +83,39 @@ export const tracks = [
     id: 'document', name: '从照片恢复字迹', focus: '基础图像处理', href: '#/lesson',
     result: '把一张偏暗、带噪且倾斜的讲义变成可读的字迹掩膜。',
     units: [
-      { name: '灰度与亮度', output: '亮度图', href: '#/lab/tone?topic=light' },
-      { name: '滤除噪点', output: '去噪图', href: '#/lab/filter' },
-      { name: '旋转与插值', output: '旋正图', href: '#/lab/geometry' },
-      { name: '分割与形态学', output: '字迹掩膜', href: '#/lab/threshold' },
+      { name: '灰度与亮度', input: '带阴影的 RGB 图像', compute: '对 RGB 加权求灰度，再用 Gamma 调节中间灰度。', output: '亮度图', href: '#/lab/tone?topic=light' },
+      { name: '滤除噪点', input: '仍有椒盐噪点的亮度图', compute: '用同一块 3×3 邻域比较高斯加权、中值排序。', output: '去噪图', href: '#/lab/filter' },
+      { name: '旋转与插值', input: '已滤除噪点但仍倾斜的讲义', compute: '沿逆变换回查输入，比较最近邻与双线性取样。', output: '旋正图', href: '#/lab/geometry' },
+      { name: '分割与形态学', input: '旋正后的灰度讲义', compute: '以全局或局部阈值提取前景，再检查开运算对细笔画的影响。', output: '字迹掩膜', href: '#/lab/threshold' },
     ],
   },
   {
     id: 'structure', name: '从局部结构到图片拼接', focus: '结构与几何', href: '#/lab/edges',
     result: '先观察局部梯度如何描述结构，再用独立的 ORB 特征做匹配与拼接。',
     units: [
-      { name: '观察方向梯度', output: '边缘图', href: '#/lab/edges' },
-      { name: '匹配局部特征', output: '候选点对', href: spliceLink + '&stage=2' },
-      { name: '筛选与投影', output: '单应矩阵', href: spliceLink + '&stage=4' },
-      { name: '检查融合', output: '校园拼接图', href: spliceLink + '&stage=5' },
+      { name: '观察方向梯度', input: '一张校园建筑灰度图', compute: '点选像素计算 Gx、Gy，再看 Canny 如何细化和连接边缘。', output: '边缘图', href: '#/lab/edges' },
+      { name: '匹配局部特征', input: '两张有重叠的原始照片', compute: '在两张图上独立提取 ORB，再比较最近与次近描述子的距离。', output: '候选点对', href: spliceLink + '&stage=2' },
+      { name: '筛选与投影', input: '通过距离比值筛选的候选点对', compute: '用 RANSAC 找到支持同一平面投影的内点，再检查网格和残差。', output: '单应投影与残差', href: spliceLink + '&stage=4' },
+      { name: '检查融合', input: '参考图与已投影到同一坐标系的视图', compute: '对重叠区域等权融合，观察接缝和错位。', output: '校园拼接图', href: spliceLink + '&stage=5' },
     ],
   },
   {
     id: 'detection', name: '从候选框到检测结果', focus: '检测后处理', href: '#/lab/nms?stage=0',
     result: '用同一组三个候选框，观察交并比和置信度如何决定保留集合。',
     units: [
-      { name: '查看候选', output: '位置与分数', href: '#/lab/nms?stage=0' },
-      { name: '量出重叠', output: 'IoU', href: '#/lab/nms?stage=overlap' },
-      { name: '逐框筛选', output: '保留框', href: '#/lab/nms?stage=1' },
+      { name: '查看候选', input: '同类候选框 P、Q、R', compute: '读边界坐标、确认分数高低和待检查的顺序。', output: '位置与分数', href: '#/lab/nms?stage=0' },
+      { name: '量出重叠', input: '两组候选边界坐标', compute: '求交集和并集的面积，用两者的比值衡量重叠。', output: 'IoU', href: '#/lab/nms?stage=overlap' },
+      { name: '逐框筛选', input: '候选分数、IoU 和两个门槛', compute: '按分数顺序比较同类候选，记录每次保留或抑制的依据。', output: '保留框', href: '#/lab/nms?stage=1' },
     ],
   },
   {
     id: 'cnn', name: '从手写像素到数字分类', focus: '神经网络', href: '#/lab/cnn',
     result: '沿三维网格查看每层张量，观察一个手写数字怎样变成分类结果。',
     units: [
-      { name: '读入数字', output: '8×8 像素', href: '#/lab/cnn?layer=0' },
-      { name: '提取特征', output: '六张卷积特征图', href: '#/lab/cnn?layer=1' },
-      { name: '压缩网格', output: '4×4 池化特征', href: '#/lab/cnn?layer=3' },
-      { name: '查看分类', output: '十类概率', href: '#/lab/cnn?layer=4' },
+      { name: '读入数字', input: '手写笔迹或 UCI 样例', compute: '将笔迹裁切、居中并采样到模型的输入尺寸。', output: '8×8 像素', href: '#/lab/cnn?layer=0' },
+      { name: '提取特征', input: '一张 8×8 灰度网格', compute: '在每个位置乘加 3×3 核，比较六个通道的响应。', output: '六张卷积特征图', href: '#/lab/cnn?layer=1' },
+      { name: '压缩网格', input: '六张经 ReLU 激活的特征图', compute: '每个 2×2 区域留下一个最大值。', output: '4×4 池化特征', href: '#/lab/cnn?layer=3' },
+      { name: '查看分类', input: '六张 4×4 池化特征图', compute: '展开为 96 个值，经全连接和 Softmax 计算十类概率。', output: '十类概率', href: '#/lab/cnn?layer=4' },
     ],
   },
 ] as const
