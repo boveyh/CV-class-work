@@ -10,15 +10,15 @@ export async function sampleJson<T>(file: string): Promise<T> {
   return response.json()
 }
 
-export async function readImage(file: string) {
+export async function readImage(file: string, maxWidth = Infinity) {
   const source = new Image()
   source.src = asset(file)
   await source.decode()
   const canvas = document.createElement('canvas')
-  canvas.width = source.naturalWidth
-  canvas.height = source.naturalHeight
+  canvas.width = Math.min(maxWidth, source.naturalWidth)
+  canvas.height = Math.round(source.naturalHeight * canvas.width / source.naturalWidth)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(source, 0, 0)
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
 
@@ -45,18 +45,27 @@ export function StageBar({ stages, step, onStep }: { stages: Stage[]; step: numb
     }
   }, [step])
   return <section className="sequence" aria-label="计算阶段">
-    <div className="section-label"><span>计算阶段</span><button className="text-button" onClick={() => {
-      if (!playing && step === stages.length - 1) onStep(0)
-      setPlaying(!playing)
-    }}>{playing ? 'Ⅱ 暂停' : '▷ 播放'}</button></div>
+    <div className="section-label">
+      <span>计算阶段 <small className="stage-counter">{step + 1} / {stages.length}</small></span>
+      <button className="text-button" onClick={() => {
+        if (!playing && step === stages.length - 1) onStep(0)
+        setPlaying(!playing)
+      }}>{playing ? '暂停' : '播放阶段'}</button>
+    </div>
     <div className="stage-bar" ref={bar}>
       {stages.map((stage, index) => <button key={stage.label} type="button"
         className={index < step ? 'done' : ''}
-        aria-current={step === index ? 'step' : undefined} onClick={() => onStep(index)}>
+        aria-current={step === index ? 'step' : undefined} onClick={() => { setPlaying(false); onStep(index) }}>
         <span className="stage-num">{index + 1}</span>{stage.label}
       </button>)}
     </div>
-    <p className="stage-note">{stages[step].hint}</p>
+    <div className="stage-footer">
+      <p className="stage-note" aria-live={playing ? 'off' : 'polite'}>{stages[step].hint}</p>
+      <div className="actions stage-navigation">
+        <button disabled={step === 0} onClick={() => { setPlaying(false); onStep(step - 1) }}>上个阶段</button>
+        <button disabled={step === stages.length - 1} onClick={() => { setPlaying(false); onStep(step + 1) }}>下个阶段</button>
+      </div>
+    </div>
   </section>
 }
 

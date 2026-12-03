@@ -47,6 +47,38 @@ export function neighborhood(input: Pixels, point: Point) {
   })
 }
 
+export const sobelX = [-1, 0, 1, -2, 0, 2, -1, 0, 1]
+export const sobelY = [-1, -2, -1, 0, 0, 0, 1, 2, 1]
+
+export function sobelAt(gray: Pixels, point: Point) {
+  const { width, height, data } = gray
+  const left = Math.max(0, point.x - 1)
+  const right = Math.min(width - 1, point.x + 1)
+  const top = Math.max(0, point.y - 1) * width
+  const mid = point.y * width
+  const bottom = Math.min(height - 1, point.y + 1) * width
+  const tl = data[4 * (top + left)], tc = data[4 * (top + point.x)], tr = data[4 * (top + right)]
+  const ml = data[4 * (mid + left)], mr = data[4 * (mid + right)]
+  const bl = data[4 * (bottom + left)], bc = data[4 * (bottom + point.x)], br = data[4 * (bottom + right)]
+  return { gx: tr - tl + 2 * (mr - ml) + br - bl, gy: bl - tl + 2 * (bc - tc) + br - tr }
+}
+
+export function sobelPreview(gray: Pixels) {
+  const output = image(gray.width, gray.height)
+  for (let y = 0; y < gray.height; y++) {
+    for (let x = 0; x < gray.width; x++) {
+      const { gx, gy } = sobelAt(gray, { x, y })
+      const strength = Math.min(1, Math.hypot(gx, gy) / 450)
+      const i = 4 * (y * gray.width + x)
+      output.data[i] = 9 + strength * 132
+      output.data[i + 1] = 24 + strength * 213
+      output.data[i + 2] = 45 + strength * 210
+      output.data[i + 3] = 255
+    }
+  }
+  return output
+}
+
 function convolve(input: Pixels, filter: string | number) {
   const { width, height, data } = input
   const output = image(width, height)

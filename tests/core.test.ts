@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { boxIou, nms } from '../src/nms.ts'
+import { boxIou, nms, traceNms } from '../src/nms.ts'
 import { project, median, residuals, type SpliceResult, type Truth } from '../src/splice-core.ts'
-import { analyze, grayscale, image, type Pixels } from '../src/vision.ts'
+import { analyze, grayscale, image, sobelAt, type Pixels } from '../src/vision.ts'
 
 function gray(values: number[], width: number): Pixels {
   return image(width, values.length / width, Uint8ClampedArray.from(
@@ -44,6 +44,16 @@ test('fixed three-box IoU and threshold cases match the proposal', () => {
   assert.deepEqual(nms(boxes, .60, .75).map(box => box.id), ['P', 'Q', 'R'])
   assert.deepEqual(nms(boxes, .80, .50).map(box => box.id), ['P'])
   assert.deepEqual(nms(boxes, .60, 2 / 3).map(box => box.id), ['P', 'Q', 'R'])
+  assert.deepEqual(traceNms(boxes, .60, .50).map(({ box, reason, by }) => [box.id, reason, by?.id]),
+    [['P', 'keep', undefined], ['Q', 'overlap', 'P'], ['R', 'keep', undefined]])
+  assert.equal(traceNms(boxes, .80, .50)[1].reason, 'score')
+})
+
+test('Sobel separates horizontal and vertical intensity changes', () => {
+  const x = gray([10, 20, 30, 10, 20, 30, 10, 20, 30], 3)
+  const y = gray([30, 30, 30, 20, 20, 20, 10, 10, 10], 3)
+  assert.deepEqual(sobelAt(x, { x: 1, y: 1 }), { gx: 80, gy: 0 })
+  assert.deepEqual(sobelAt(y, { x: 1, y: 1 }), { gx: 0, gy: -80 })
 })
 
 test('truth transforms 12 independent points and Python replay meets the median target', () => {

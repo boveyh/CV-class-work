@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { KernelTrace } from './kernel-trace.tsx'
+import { examples } from './learning.ts'
+import { LessonGuide } from './lesson-guide.tsx'
 import { labs, labOrder } from './labs.ts'
 import { ABTabs, Panel, PixelsView, StageBar, format, readImage } from './ui.tsx'
-import { difference, gammaAt, grayscale, histogram, inversePoint, kernels, neighborhood,
+import { difference, gammaAt, grayscale, histogram, inversePoint, neighborhood,
   palette, rgbAt, sampleWeights, type Analysis, type Lab, type Parameters, type Pixels, type Point } from './vision.ts'
 import { useTaskWorker } from './worker-client.ts'
 
@@ -66,9 +69,12 @@ function Sampling({ point, input, params }: { point: Point; input: Pixels; param
       {weights.map(p => <circle key={p.x + '/' + p.y} cx={p.x} cy={p.y} r={8} fill="none" stroke="#244b47" />)}
     </svg>
     <p className="mono">偏移 {format(offset)} px · ({format(source.x)}, {format(source.y)})</p>
-    <ul className="weights">{weights.map(p => <li key={p.x + '/' + p.y}>
-      ({p.x}, {p.y}) · {format(p.weight, 3)}{inside(p) ? '' : ' · 边界填充'}
-    </li>)}</ul>
+    <ul className="weights">{weights.map(p => {
+      const color = inside(p) ? rgbAt(input, p.x, p.y) : [24, 24, 24]
+      return <li key={p.x + '/' + p.y}><i className="sample-swatch" style={{ background: 'rgb(' + color.join(',') + ')' }} />
+        ({p.x}, {p.y}) × {format(p.weight, 3)}{inside(p) ? '' : ' · 边界填充'}
+      </li>
+    })}</ul>
   </div>
 }
 
@@ -79,8 +85,6 @@ function Observations({ lab, input, point, baseline, variation, a, b, pending }:
   const [r, g, blue] = rgbAt(input, point.x, point.y)
   const aValue = a ? rgbAt(a, point.x, point.y).join(' / ') : '—'
   const bValue = b && !pending ? rgbAt(b, point.x, point.y).join(' / ') : '待更新'
-  const values = lab === 'filter' ? neighborhood(input, point) : []
-  const filter = String(variation.filter)
   const gray = grayscale(r, g, blue)
   const toneChannel = ['red', 'green', 'blue'].indexOf(String(variation.method))
   const sourceGray = toneChannel >= 0 ? [r, g, blue][toneChannel]
@@ -96,13 +100,6 @@ function Observations({ lab, input, point, baseline, variation, a, b, pending }:
         <div><dt>等权 / 加权灰度</dt><dd>{Math.round((r + g + blue) / 3)} / {gray}</dd></div>
       </>}
     </dl>
-    {lab === 'filter' && <div className="kernel-observation">
-      <div><p>3 × 3 取样</p><div className="matrix">{values.map((value, i) => <span key={i}>{value}</span>)}</div></div>
-      {filter === 'median' ? <div><p>B 邻域排序</p><div className="matrix">{[...values].sort((x, y) => x - y).map((value, i) => <span key={i}>{value}</span>)}</div></div>
-        : <div><p>B 核系数 ÷ {filter === 'mean' ? 9 : 16}</p><div className="matrix">
-          {kernels[filter === 'mean' ? 'mean' : 'gaussian'].map((value, i) => <span key={i}>{value}</span>)}
-        </div></div>}
-    </div>}
     {lab === 'geometry' && <Sampling input={input} point={point} params={variation} />}
     {lab === 'threshold' && <div className="threshold-scale">
       <p>{variation.mode === 'local' ? 'B · 局部窗口均值 − 8' : 'B · 全局灰度阈值 ' + variation.threshold}</p>
@@ -129,6 +126,8 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
   const [error, setError] = useState('')
   const [a, setA] = useState<{ params: Parameters; analysis: Analysis }>()
   const [b, setB] = useState<{ params: Parameters; analysis: Analysis }>()
+  const [undo, setUndo] = useState<Parameters[]>([])
+  const [redo, setRedo] = useState<Parameters[]>([])
   const execute = useTaskWorker<Analysis>(() => new Worker(new URL('./vision-worker.ts', import.meta.url), { type: 'module' }))
   const changed = info.controls.find(control => variation[control.key] !== baseline[control.key])
   const liveA = a?.params === baseline ? a.analysis : undefined
@@ -163,15 +162,54 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
     && !(lab === 'tone' && changed?.key === 'method' && [baseline.method, variation.method].some(mode => ['red', 'green', 'blue'].includes(String(mode))))
   const diff = useMemo(() => canDiff && aImage && currentBImage ? difference(aImage, currentBImage) : undefined,
     [canDiff, aImage, currentBImage])
+  const setVariation = (next: Parameters) => {
+    if (info.controls.every(control => next[control.key] === variation[control.key])) return
+    setUndo(history => [...history.slice(-29), variation])
+    setRedo([])
+    onSnapshot({ ...snapshot, variation: next })
+  }
   const edit = (key: string, value: string | number) => {
-    if (locked) onSnapshot({ ...snapshot, variation: { ...baseline, [key]: value } })
+    if (locked) setVariation({ ...baseline, [key]: value })
     else {
       const params = { ...baseline, [key]: value }
       onSnapshot({ ...snapshot, baseline: params, variation: params })
     }
   }
-  const unlockOrLock = () => onSnapshot({ ...snapshot, locked: !locked, variation: baseline })
+  const unlockOrLock = () => {
+    setUndo([])
+    setRedo([])
+    onSnapshot({ ...snapshot, locked: !locked, variation: baseline })
+  }
+  const travel = (backward: boolean) => {
+    const entry = (backward ? undo : redo).at(-1)
+    if (!entry) return
+    if (backward) {
+      setUndo(undo.slice(0, -1))
+      setRedo([...redo, variation])
+    } else {
+      setRedo(redo.slice(0, -1))
+      setUndo([...undo, variation])
+    }
+    onSnapshot({ ...snapshot, variation: entry })
+  }
+  const sample = examples[lab]
+  const focusSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    event.preventDefault()
+    const section = document.getElementById(id)
+    section?.scrollIntoView({ block: 'nearest' })
+    section?.focus({ preventScroll: true })
+  }
   return <>
+    <LessonGuide lesson={lab} action={<div className="guide-actions">
+      <button className="primary" onClick={() => {
+        setVariation({ ...baseline, [sample.key]: sample.value })
+        setStep(info.stages.length - 1)
+        setSide('b')
+        window.requestAnimationFrame(() => document.getElementById('lab-canvas')?.scrollIntoView({ block: 'nearest' }))
+      }} disabled={!locked}>{sample.label}</button>
+      <a href="#lab-controls" onClick={event => focusSection(event, 'lab-controls')}>打开参数面板</a>
+      {lab === 'filter' && <a href="#kernel-workspace" onClick={event => focusSection(event, 'kernel-workspace')}>查看逐项计算</a>}
+    </div>} />
     <div className="workbench">
       <div className="visual-column">
         <div className="canvas-toolbar">
@@ -181,8 +219,8 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
             <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
           </select></label>
         </div>
-        <div className="ab-views" data-mobile-side={side}>
-          <Panel label={locked ? '▣ A · 基线已锁定' : '□ A · 基线可编辑'} side="a">
+        <div className="ab-views" data-mobile-side={side} id="lab-canvas">
+          <Panel label={locked ? 'A · 基线已锁定' : 'A · 基线可编辑'} side="a">
             <PixelsView pixels={aImage} point={point} onPoint={setPoint} label="A 组图像，可用方向键选点" neighborhood={lab === 'filter'} zoom={zoom} />
           </Panel>
           <Panel label="B · 改动" side="b" status={pending ? (bImage ? '计算中 · 上一次结果' : '计算中') : error ? '计算失败' : undefined}>
@@ -190,6 +228,10 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
           </Panel>
         </div>
         <StageBar stages={info.stages} step={step} onStep={setStep} />
+        {lab === 'filter' && <div className="kernel-workspace" id="kernel-workspace" tabIndex={-1}>
+          <KernelTrace key={point.x + ',' + point.y + variation.filter} point={point}
+            values={neighborhood(input, point)} filter={String(variation.filter)} />
+        </div>}
         {canDiff && <section className="difference">
           <div className="section-label">|A − B| · 像素差值</div>
           {diff ? <div className="diff-body"><PixelsView pixels={diff.pixels} label="同阶段像素差值分布" />
@@ -202,14 +244,15 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
         </section>}
       </div>
       <aside className="inspector">
-        <Observations lab={lab} input={input} point={point} baseline={baseline} variation={variation} a={aImage} b={bImage} pending={!liveB} />
-        <section className="parameters">
-          <h2>参数</h2>
+        <section className="parameters" id="lab-controls" tabIndex={-1}>
+          <h2>{locked ? '调整 B 参数' : '编辑 A 基线'}</h2>
           <div className="actions compact">
             <button onClick={unlockOrLock}>{locked ? '解锁 A' : '锁定 A'}</button>
-            <button onClick={() => { setB(undefined); onSnapshot({ ...snapshot, variation: baseline }) }} disabled={!changed}>重置 B</button>
+            <button onClick={() => setVariation(baseline)} disabled={!changed}>重置 B</button>
+            <button onClick={() => travel(true)} disabled={!undo.length}>撤销</button>
+            <button onClick={() => travel(false)} disabled={!redo.length}>重做</button>
           </div>
-          <p className="small">{locked ? '一次只改一个 B 参数。' : '编辑 A 参数，再锁定基线开始对比。'}</p>
+          <p className="small">{locked ? '一次改一项。重置 B 后可再换一个变量对比。' : '编辑 A 参数，再锁定基线开始对比。'}</p>
           {info.controls.map(control => {
             const value = variation[control.key]
             const disabled = Boolean(changed && changed !== control)
@@ -228,8 +271,12 @@ function Experiment({ lab, snapshot, initialStep, onSnapshot, actions }: {
             {changed ? <><b>{changed.label}</b><br />{optionLabel(lab, changed.key, baseline[changed.key])} → {optionLabel(lab, changed.key, variation[changed.key])}</> : '当前 A / B 参数相同'}
             {liveB && <div className="mono">B 算法耗时 {format(liveB.elapsed)} ms</div>}
           </div>
+          {changed && step < info.stages.length - 1 &&
+            <button className="inspect-output" onClick={() => { setStep(info.stages.length - 1); setSide('b') }}>查看 B 最终输出</button>}
           {error && <p className="error" role="alert">{error}</p>}
         </section>
+        <Observations lab={lab} input={input} point={point} baseline={baseline} variation={variation}
+          a={aImage} b={bImage} pending={!liveB} />
       </aside>
     </div>
     {actions?.(() => liveB?.stages.at(-1), !liveB)}
@@ -240,18 +287,24 @@ function fresh(lab: Lab, input: Pixels): Snapshot {
   return { input, baseline: labs[lab].defaults, variation: labs[lab].defaults, locked: true }
 }
 
-export function Workbench({ lab: initialLab, route }: { lab: Lab; route: boolean }) {
+export function Workbench({ lab: initialLab, route, initialTheme }: { lab: Lab; route: boolean; initialTheme?: string | null }) {
   const [record, setRecord] = useState<Snapshot[]>([])
   const [operation, setOperation] = useState(0)
   const [revision, setRevision] = useState(0)
   const [lastStage, setLastStage] = useState(false)
-  const [theme, setTheme] = useState('color')
+  const [theme, setTheme] = useState(initialTheme === 'light' ? 'light' : 'color')
   const [issue, setIssue] = useState('')
   const [original, setOriginal] = useState<Pixels>()
+  const heading = useRef<HTMLDivElement>(null)
   const lab = route ? labOrder[operation] : initialLab
   const info = labs[lab]
   const file = route ? 'handout.jpg' : lab === 'tone' && theme === 'light' ? 'sign-dark.jpg' : info.sample
   const snapshot = record[operation]
+  const visit = (index: number) => {
+    setLastStage(true)
+    setOperation(index)
+    heading.current?.scrollIntoView({ block: 'start' })
+  }
   useEffect(() => {
     let current = true
     setIssue('')
@@ -273,28 +326,30 @@ export function Workbench({ lab: initialLab, route }: { lab: Lab; route: boolean
     setRecord(prev => [...prev.slice(0, operation + 1), fresh(labOrder[operation + 1], output)])
     setLastStage(false)
     setOperation(operation + 1)
+    heading.current?.scrollIntoView({ block: 'start' })
   }
   return <main className="shell lab-page">
-    <div className="lab-heading">
-      <div className="eyebrow">{route ? '讲义修复路线' : '实时入门实验'}</div>
+    <div className="lab-heading" ref={heading}>
+      <a className="back-link" href="#/paths">{route ? '学习路线 / 从照片恢复字迹' : '学习路线 / 实时实验'}</a>
       <h1>{info.title}</h1><p>{info.summary}</p>
     </div>
     {route && <ol className="route-steps">{labOrder.map((stepLab, index) => <li key={stepLab}
       aria-current={operation === index ? 'step' : undefined} className={operation > index ? 'complete' : ''}>
-      <span>{index + 1}</span>{['灰度与亮度', '去噪', '旋正', '提取字迹'][index]}
+      {operation > index
+        ? <button onClick={() => visit(index)}>{index + 1} {['灰度与亮度', '去噪', '旋正', '提取字迹'][index]}</button>
+        : <><span>{index + 1}</span>{['灰度与亮度', '去噪', '旋正', '提取字迹'][index]}</>}
     </li>)}</ol>}
     {lab === 'tone' && !route && <div className="actions topic-switch">
       <button aria-pressed={theme === 'color'} onClick={() => setTheme('color')}>像素与颜色</button>
       <button aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>亮度与对比度</button>
     </div>}
-    <p className="task"><b>观察任务</b> {info.task}</p>
     {issue ? <p className="error" role="alert">{issue}</p> : !snapshot
       ? <div className="canvas-placeholder" role="status">正在读取样例…</div>
       : <Experiment key={file + '/' + operation + '/' + revision} lab={lab} snapshot={snapshot}
         initialStep={lastStage ? info.stages.length - 1 : 0}
         onSnapshot={next => setRecord(prev => [...prev.slice(0, operation), next, ...prev.slice(operation + 1)])}
         actions={(submit, pending) => <div className="actions lesson-actions">
-          {route && <button disabled={operation === 0} onClick={() => { setLastStage(true); setOperation(operation - 1) }}>← 返回上一步</button>}
+          {route && <button disabled={operation === 0} onClick={() => visit(operation - 1)}>返回上一步</button>}
           <button onClick={redo}>重做本步</button>
           {route && <button onClick={() => {
             if (!original) return

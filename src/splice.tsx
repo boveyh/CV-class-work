@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
+import { LessonGuide } from './lesson-guide.tsx'
 import { median, project, residuals, type SpliceResult, type Truth } from './splice-core.ts'
 import { ABTabs, Panel, PixelsView, StageBar, asset, format, readImage, sampleJson } from './ui.tsx'
 import type { Pixels } from './vision.ts'
@@ -22,8 +23,9 @@ const stages = [
 const base = { ratio: .75, ransac: 3 }
 type Params = typeof base
 
-function SpliceScene({ inputs, result, step, truth, sample, label }: {
+function SpliceScene({ inputs, result, step, truth, sample, label, showOutliers, showGrid }: {
   inputs: [Pixels, Pixels]; result?: SpliceResult; step: number; truth?: Truth; sample: Sample; label: string
+  showOutliers: boolean; showGrid: boolean
 }) {
   const [a, b] = inputs
   const arrow = useId()
@@ -52,7 +54,8 @@ function SpliceScene({ inputs, result, step, truth, sample, label }: {
             <path d="M0 0L3.33 1.665L0 3.33Z" fill="#ff985f" />
           </marker></defs>
           <g transform={'translate(' + offset.join(' ') + ')'}>
-            {grid.map(([p, q], index) => <line key={index} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="warp-grid" />)}
+            {showGrid && grid.map(([p, q], index) => <line key={index} x1={p.x} y1={p.y} x2={q.x} y2={q.y}
+              className="warp-grid" style={{ '--reveal-delay': index * 22 + 'ms' } as React.CSSProperties} />)}
             {displayed.map(({ from, to }, index) =>
               <g key={index}><line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="residual-line" markerEnd={'url(#' + arrow + ')'} />
                 <circle cx={from.x} cy={from.y} r="3" fill="#ff985f" /></g>)}
@@ -72,13 +75,15 @@ function SpliceScene({ inputs, result, step, truth, sample, label }: {
   return <div className="pair-scene" style={{ aspectRatio: (a.width + b.width) + '/' + Math.max(a.height, b.height) }}>
     <div className="pair-image" style={{ flex: a.width }}><img src={asset(sample + '-a.jpg')} alt="参考图 I" /><span>I · 参考图</span></div>
     <div className="pair-image" style={{ flex: b.width }}><img src={asset(sample + '-b.jpg')} alt="视图 II" /><span>II · 待变换</span></div>
-    {step > 0 && result && <svg viewBox={'0 0 ' + (a.width + b.width) + ' ' + Math.max(a.height, b.height)} role="img"
+    {step > 0 && result && <svg key={step} viewBox={'0 0 ' + (a.width + b.width) + ' ' + Math.max(a.height, b.height)} role="img"
       aria-label={step === 1 ? 'ORB 关键点分布' : '跨图匹配连线'}>
       {step === 1 ? <>
         {result.keyA.filter((_, i) => i % 4 === 0).map(([x, y], i) => <circle key={'a' + i} cx={x} cy={y} r="3.5" className="keypoint" />)}
         {result.keyB.filter((_, i) => i % 4 === 0).map(([x, y], i) => <circle key={'b' + i} cx={x + a.width} cy={y} r="3.5" className="keypoint" />)}
-      </> : paths.filter((_, i) => i % Math.max(1, Math.ceil(paths.length / 115)) === 0).map((match, i) =>
+      </> : paths.filter((match, i) => (step !== 3 || showOutliers || match.inlier)
+        && i % Math.max(1, Math.ceil(paths.length / 115)) === 0).map((match, i) =>
         <line key={i} x1={match.a[0]} y1={match.a[1]} x2={a.width + match.b[0]} y2={match.b[1]}
+          style={{ '--reveal-delay': Math.min(i * 14, 450) + 'ms' } as React.CSSProperties}
           className={step === 2 ? 'candidate-line' : match.inlier ? 'inlier-line' : 'outlier-line'} />)}
     </svg>}
   </div>
@@ -106,9 +111,12 @@ function Metrics({ result, truth }: { result?: SpliceResult; truth?: Truth }) {
   </section>
 }
 
-export function Splice({ requested }: { requested: string }) {
+export function Splice({ requested, requestedStage }: { requested: string; requestedStage?: string | null }) {
   const sample = Object.hasOwn(samples, requested) ? requested as Sample : 'campus-01'
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => {
+    const index = Number(requestedStage)
+    return Number.isInteger(index) && index >= 0 && index < stages.length ? index : 0
+  })
   const [mode, setMode] = useState<'live' | 'replay'>('live')
   const [side, setSide] = useState<'a' | 'b'>('a')
   const [locked, setLocked] = useState(true)
@@ -121,6 +129,8 @@ export function Splice({ requested }: { requested: string }) {
   const [b, setB] = useState<{ params: Params; result: SpliceResult }>()
   const [message, setMessage] = useState('')
   const [assetError, setAssetError] = useState('')
+  const [showOutliers, setShowOutliers] = useState(true)
+  const [showGrid, setShowGrid] = useState(true)
   const execute = useTaskWorker<SpliceResult>(() => new Worker(new URL('./splice-worker.ts', import.meta.url), { type: 'module' }))
   useEffect(() => {
     let current = true
@@ -181,10 +191,17 @@ export function Splice({ requested }: { requested: string }) {
     }
   }
   return <main className="shell lab-page">
-    <header className="lab-heading"><div className="eyebrow">进阶实验 · ORB / RANSAC</div>
+    <header className="lab-heading"><a className="back-link" href="#/paths">学习路线 / 结构与几何</a>
       <h1>双图拼接</h1>
       <p>从关键点到融合，观察一条匹配如何改变投影。课程 SIFT 使用浮点描述子，本实验用 ORB 二值描述子和汉明距离。</p>
     </header>
+    <LessonGuide lesson="splice" action={mode === 'live' && <div className="guide-actions">
+      <button className="primary" disabled={!locked} onClick={() => {
+        setVariation({ ...baseline, ratio: baseline.ratio <= .70 ? .75 : .65 })
+        setStep(3); setSide('b')
+        window.requestAnimationFrame(() => document.getElementById('splice-canvas')?.scrollIntoView({ block: 'nearest' }))
+      }}>对比更严格的匹配</button>
+    </div>} />
     <div className="splice-toolbar">
       <label className="control"><span>拼接样例</span><select value={sample} onChange={event => {
         location.hash = '/lab/splice?sample=' + event.target.value
@@ -198,17 +215,26 @@ export function Splice({ requested }: { requested: string }) {
     <div className="workbench">
       <div className="visual-column">
         {mode === 'live' && <ABTabs side={side} setSide={setSide} />}
-        <div className={mode === 'live' ? 'ab-views' : 'single-view'} data-mobile-side={side}>
-          <Panel label={mode === 'replay' ? '离线 ORB · 默认参数' : locked ? '▣ A · 基线已锁定' : '□ A · 基线可编辑'}
+        <div className={mode === 'live' ? 'ab-views' : 'single-view'} data-mobile-side={side} id="splice-canvas">
+          <Panel label={mode === 'replay' ? '离线 ORB · 默认参数' : locked ? 'A · 基线已锁定' : 'A · 基线可编辑'}
             side={mode === 'live' ? 'a' : undefined} status={displayA ? undefined : mode === 'live' ? '计算中' : '读取中'}>
-            {inputs ? <SpliceScene inputs={inputs} result={displayA} step={step} truth={truth} sample={sample} label="A 投影结果" /> : <div className="canvas-placeholder" />}
+            {inputs ? <SpliceScene inputs={inputs} result={displayA} step={step} truth={truth} sample={sample} label="A 投影结果"
+              showOutliers={showOutliers} showGrid={showGrid} /> : <div className="canvas-placeholder" />}
           </Panel>
           {mode === 'live' && <Panel label="B · 改动" side="b" status={currentB ? undefined : displayB ? '计算中 · 上一次结果' : '计算中'}>
-            {inputs ? <SpliceScene inputs={inputs} result={displayB} step={step} truth={truth} sample={sample} label="B 投影结果" /> : <div className="canvas-placeholder" />}
+            {inputs ? <SpliceScene inputs={inputs} result={displayB} step={step} truth={truth} sample={sample} label="B 投影结果"
+              showOutliers={showOutliers} showGrid={showGrid} /> : <div className="canvas-placeholder" />}
           </Panel>}
         </div>
         <StageBar stages={stages} step={step} onStep={setStep} />
-        {step === 3 && <p className="small line-legend">实线 · 内点　/　虚线 · 外点。为便于观察，密集连线只显示部分结果。</p>}
+        {step === 3 && <div className="stage-annotation">
+          <label><input type="checkbox" checked={showOutliers} onChange={event => setShowOutliers(event.target.checked)} /> 显示外点</label>
+          <p className="small">实线是内点，虚线是外点。图中只绘制部分连线，右侧统计包含全部匹配点。</p>
+        </div>}
+        {step === 4 && <div className="stage-annotation">
+          <label><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} /> 显示投影网格</label>
+          <p className="small">网格显示坐标怎样变形。橙色数字是单点残差，单位为 px。</p>
+        </div>}
       </div>
       <aside className="inspector">
         <Metrics result={mode === 'replay' ? replay : currentB} truth={truth} />

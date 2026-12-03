@@ -9,13 +9,23 @@ export function boxIou(a: Box, b: Box) {
   return { bounds: [x1, y1, x2, y2], intersection, union, iou: union > 0 ? intersection / union : 0 }
 }
 
-export function nms(boxes: Box[], scoreThreshold: number, overlapThreshold: number) {
-  const candidates = boxes.filter(box => box.score >= scoreThreshold).sort((a, b) => b.score - a.score)
+export type NmsDecision = { box: Box; reason: 'score' | 'overlap' | 'keep'; by?: Box; iou?: number }
+
+export function traceNms(boxes: Box[], scoreThreshold: number, overlapThreshold: number): NmsDecision[] {
+  const candidates = [...boxes].sort((a, b) => b.score - a.score)
   const kept: Box[] = []
-  for (const candidate of candidates) {
-    if (!kept.some(box => box.label === candidate.label && boxIou(box, candidate).iou > overlapThreshold)) {
-      kept.push(candidate)
+  return candidates.map(box => {
+    if (box.score < scoreThreshold) return { box, reason: 'score' }
+    for (const winner of kept) {
+      if (winner.label !== box.label) continue
+      const { iou } = boxIou(winner, box)
+      if (iou > overlapThreshold) return { box, reason: 'overlap', by: winner, iou }
     }
-  }
-  return kept
+    kept.push(box)
+    return { box, reason: 'keep' }
+  })
+}
+
+export function nms(boxes: Box[], scoreThreshold: number, overlapThreshold: number) {
+  return traceNms(boxes, scoreThreshold, overlapThreshold).filter(item => item.reason === 'keep').map(item => item.box)
 }
