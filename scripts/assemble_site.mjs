@@ -16,7 +16,18 @@ const manifest = await readFile(join(docs, 'build-manifest.json'), 'utf8').catch
   throw new Error('Checkout CVClass first with git submodule update --init.')
 })
 const pages = new Set(JSON.parse(manifest).pages.map(page => page.output))
+pages.delete('about-author/index.html')
 pages.add('404.html')
+
+const excluded = new Set([
+  'about-author',
+  'static/assets/author',
+  'static/css/pages/author.css',
+  'static/js/pages/author.js',
+  'static/js/vendor/hls.min.js',
+  'static/js/core/ai_assistant.js',
+  'static_ai_assistant.js',
+].map(path => join(docs, path)))
 
 const coursework = join(output, 'coursework')
 const ownBuild = await readdir(output)
@@ -24,7 +35,8 @@ await mkdir(coursework)
 await Promise.all(ownBuild.map(name => rename(join(output, name), join(coursework, name))))
 await cp(docs, output, {
   recursive: true,
-  filter: path => dirname(path) !== docs || !/(?:\.py$|^README\.md$|^build-manifest\.json$)/.test(basename(path)),
+  filter: path => !excluded.has(path) &&
+    (dirname(path) !== docs || !/(?:\.py$|^README\.md$|^build-manifest\.json$)/.test(basename(path))),
 })
 await Promise.all([
   copyFile(join(source, 'LICENSE'), join(output, 'CVClass-LICENSE.txt')),
@@ -55,9 +67,12 @@ for (const name of pages) {
       .replace('window.CVCLASS_BASE_PATH = "";', `window.CVCLASS_BASE_PATH = ${JSON.stringify(base)};`)
     : original.replace(/(["'(])\/CVClass(?=[/"')?#])/g, (_, prefix) => prefix + base)
   let html = rebased
+    .replace(/^[ \t]*<a\b[^>\n]*href="[^"\n]*\/about-author\/?"[^>\n]*>[^<]*<\/a>\r?\n/gm, '')
+    .replace(/^[ \t]*window\.CVCLASS_AI_ENABLED\s*=\s*true;\r?\n/gm, '')
+    .replace(/^[ \t]*<script src="[^"\n]*\/(?:ai_assistant|html2canvas\.min)\.js[^"\n]*"><\/script>\r?\n/gm, '')
     .replaceAll('<strong>计算机视觉教学平台</strong>', `<strong>${title}</strong>`)
     .replaceAll('aria-label="计算机视觉教学平台首页"', `aria-label="${title}首页"`)
-    .replace('>关于作者</a>', '>CVClass 原作者</a>')
+    .replace('class="github-button" href="https://github.com/blinkfy/CVClass"', 'class="github-button" href="https://github.com/boveyh/CV-class-work"')
     .replace('<div class="sidebar-category">学习入口</div>', '<div class="sidebar-category">学习入口</div>' + courseworkLink)
 
   if (name === 'principles/index.html') {
@@ -77,8 +92,8 @@ for (const name of pages) {
       .replace('>计算机视觉通识与算法可视化平台</p>', '>从像素到视觉理解</p>')
       .replace('<div class="home-hero-visual" aria-label="计算机视觉流程示意">', '<div class="home-hero-visual cvclass-scan-hero" aria-label="图像扫描与计算机视觉流程">')
       .replace(/<img class="hero-bg-image"[^>]*>/, scanFrame)
-      .replace('</main>', `<footer class="cvclass-attribution">${courseworkLink} · 课程与页面来自
-        <a href="https://github.com/blinkfy/CVClass">CVClass</a> · <a href="${base}/CVClass-LICENSE.txt">MIT 许可</a></footer>
+      .replace('</main>', `<footer class="cvclass-attribution">${courseworkLink} ·
+        <a href="${base}/CVClass-LICENSE.txt">第三方许可</a></footer>
     </main>`)
   }
   await writeFile(file, html)

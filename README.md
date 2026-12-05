@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-`npm run dev` 将组装生产目录 `dist` 并在 5173 端口提供预览网页。只调试作业工作台时可运行 `npm run dev:coursework`。作业工作台的图片、样例 JSON、Worker 和 OpenCV.js 随站发布，支持通过本地 HTTP 离线运行。CVClass 的部分模块按其发布版配置加载 CDN 脚本或远程模型，AI 助手使用访问者自行设置的接口。
+`npm run dev` 将组装生产目录 `dist` 并在 5173 端口提供预览网页。只调试作业工作台时可运行 `npm run dev:coursework`。作业工作台的图片、样例 JSON、Worker 和 OpenCV.js 随站发布，支持通过本地 HTTP 离线运行。CVClass 的部分模块按其发布版配置加载 CDN 脚本或远程模型。
 
 ```powershell
 py -m http.server 8000 --bind 127.0.0.1 --directory dist
