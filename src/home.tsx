@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pathLink, tracks } from './learning.ts'
-import { ExperimentCards } from './learning-pages.tsx'
+import { ExperimentCards, LearningIcon } from './learning-pages.tsx'
 import { PixelsView, readImage } from './ui.tsx'
 import { analyze, rgbAt, sobelAt, sobelPreview, type Pixels } from './vision.ts'
 
@@ -62,12 +62,12 @@ function SignalDemo() {
   const selectMode = (next: Mode) => { setPlaying(false); setProgress(52); setMode(next) }
   return <section className="signal-demo" ref={demo} aria-label="实时图像扫描演示">
     <div className="demo-heading">
-      <h2><span className="signal-state" aria-hidden="true" />图像计算演示</h2>
+      <h2>实时图像扫描</h2>
+      <div className="demo-modes" role="group" aria-label="算法选择">
+        {Object.entries(demoModes).map(([key, { label }]) => <button key={key} onClick={() => selectMode(key as Mode)}
+          aria-pressed={mode === key}>{label}</button>)}
+      </div>
       <span className="mono">{input ? input.width + ' × ' + input.height + ' px' : '—'}</span>
-    </div>
-    <div className="demo-modes" role="group" aria-label="算法选择">
-      {Object.entries(demoModes).map(([key, { label }]) => <button key={key} onClick={() => selectMode(key as Mode)}
-        aria-pressed={mode === key}>{label}</button>)}
     </div>
     <div className="scan-window" style={{
       '--scan': progress + '%',
@@ -97,49 +97,37 @@ function SignalDemo() {
   </section>
 }
 
-function TrackIcon({ type }: { type: string }) {
-  return <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-    {type === 'document' ? <path d="M7 3h12l6 6v20H7zM19 3v7h6M11 15h10m-10 5h10m-10 5h6" />
-      : type === 'structure' ? <path d="m4 8 10-4 2 11-10 4zM17 17l10-4 2 11-10 4zM8 11l13 9M13 8l13 9M9 16l13 9" />
-        : type === 'cnn' ? <path d="M3 7h11v15H3zM7 7v15m3-15v15M3 12h11M3 17h11m3-7h7v12h-7zm10 3h2v9h-2z" />
-          : <path d="M4 5h16v16H4zM12 11h16v16H12zM12 11h8v10h-8z" />}
-  </svg>
-}
-
 function TrackList() {
   return <div className="track-list">
-    {tracks.map(track => <article className={'track track-' + track.id} key={track.id}>
+    {tracks.map(track => <a className={'track track-' + track.id} href={pathLink(track.id)} key={track.id}>
       <div className="track-intro">
-        <span className="track-icon"><TrackIcon type={track.id} /></span>
-        <div><p className="track-focus">{track.focus}</p><h3>{track.name}</h3><p>{track.result}</p></div>
-        <a className="button track-start" href={pathLink(track.id)}>路线详情<span className="sr-only">：{track.name}</span></a>
+        <span className="track-icon"><LearningIcon icon={track.icon} /></span>
+        <h3>{track.focus}</h3>
       </div>
-      <ol className="track-flow">
-        {track.units.map((unit, index) => <li key={unit.name}><a href={unit.href}>
-          <span className="track-step">{index + 1}</span><span><strong>{unit.name}</strong><small>{unit.output}</small></span>
-        </a></li>)}
-      </ol>
-    </article>)}
+      <p>{track.name}</p>
+      <ul className="track-topics" aria-label="路线概念">{track.topics.map(topic => <li key={topic}>{topic}</li>)}</ul>
+      <span className="track-start" aria-hidden="true">查看路线 →</span>
+    </a>)}
   </div>
 }
 
 export function Home() {
-  return <main className="shell home" id="main-content">
+  return <main className="shell home home-landing" id="main-content">
     <section className="hero">
       <div className="hero-copy">
-        <h1>计算机视觉<span>可视化平台</span></h1>
-        <p>拖动扫描线，比较同一位置的原图和算法结果。沿学习路线练习图像修复、拼接、检测后处理和数字分类。</p>
+        <h1>计算机视觉可视化平台</h1>
+        <p>从同一张校园照片看懂像素、滤波和边缘，再动手完成图像修复、拼接和手写数字识别。</p>
         <div className="actions hero-actions"><a className="primary button" href="#/paths">查看学习路线</a>
-          <a className="button" href="#/lab/cnn">体验 CNN 三维网格</a></div>
+          <a className="button" href="#/lab/cnn">体验 CNN 三维</a></div>
       </div>
       <SignalDemo />
     </section>
-    <section className="routes-section" aria-labelledby="learning-paths">
-      <div className="section-heading"><h2 id="learning-paths">学习路线</h2><p>从一个问题进入，沿算法步骤找到结果。</p></div>
+    <section className="home-section routes-section" aria-labelledby="learning-paths">
+      <div className="section-heading"><h2 id="learning-paths">学习路线</h2></div>
       <TrackList />
     </section>
-    <section className="catalog" aria-labelledby="experiments">
-      <div className="section-heading"><h2 id="experiments">实验目录</h2><a href="#/labs">打开实验目录</a></div>
+    <section className="home-section catalog" aria-labelledby="experiments">
+      <div className="section-heading"><h2 id="experiments">实验模块</h2><a href="#/labs">查看全部实验 →</a></div>
       <ExperimentCards />
     </section>
   </main>

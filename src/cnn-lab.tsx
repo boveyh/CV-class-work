@@ -212,11 +212,27 @@ function CnnWorkspace({ model, initialLayer }: { model: DigitModel; initialLayer
         </div>}
       </aside>
       <div className="cnn-card cnn-stage">
-        <div className="cnn-card-heading">
+        <div className="cnn-card-heading cnn-stage-heading">
           <h2>网络 3D 视图</h2>
-          <div className="actions" role="group" aria-label="数据展示方向">
-            <button aria-pressed={!backward} onClick={() => changeDirection(false)}>前向激活</button>
-            <button aria-pressed={backward} onClick={() => changeDirection(true)}>反向梯度</button>
+          <div className="cnn-commands">
+            <div className="actions" role="group" aria-label="数据展示方向">
+              <button aria-pressed={!backward} onClick={() => changeDirection(false)}>前向激活</button>
+              <button aria-pressed={backward} onClick={() => changeDirection(true)}>反向梯度</button>
+            </div>
+            {backward && <label>目标数字 <select aria-label="梯度目标数字" value={digit} onChange={event => {
+              const next = Number(event.target.value)
+              setTarget(next)
+              if (cell.layer === 4) setCell({ ...cell, index: next })
+            }}>{model.samples.map(item => <option key={item.digit}>{item.digit}</option>)}</select></label>}
+            <div className="actions" role="group" aria-label="传播播放">
+              <button disabled={cell.layer === 0} onClick={() => { setPlaying(false); selectLayer(cell.layer - 1) }}>上一层</button>
+              <button className="primary" onClick={() => {
+                if (playing) { setPlaying(false); return }
+                if (backward ? cell.layer === 0 : cell.layer === 4) selectLayer(backward ? 4 : 0)
+                setPlaying(true)
+              }}>{playing ? '暂停传播' : '播放传播'}</button>
+              <button disabled={cell.layer === 4} onClick={() => { setPlaying(false); selectLayer(cell.layer + 1) }}>下一层</button>
+            </div>
           </div>
         </div>
         <CnnScene layers={layers} cell={cell} backward={backward} sources={sources}
@@ -233,22 +249,6 @@ function CnnWorkspace({ model, initialLayer }: { model: DigitModel; initialLayer
           <div className="cnn-stage-steps" aria-label="网络层次">
             {layerNames.map((name, i) => <button key={name} aria-current={cell.layer === i ? 'step' : undefined}
               onClick={() => { setPlaying(false); selectLayer(i) }}><span className="mono">{i + 1}</span>{name}</button>)}
-          </div>
-          <div className="cnn-play">
-            <div className="actions">
-              <button disabled={cell.layer === 0} onClick={() => { setPlaying(false); selectLayer(cell.layer - 1) }}>上一层</button>
-              <button className="primary" onClick={() => {
-                if (playing) { setPlaying(false); return }
-                if (backward ? cell.layer === 0 : cell.layer === 4) selectLayer(backward ? 4 : 0)
-                setPlaying(true)
-              }}>{playing ? '暂停传播' : '播放传播'}</button>
-              <button disabled={cell.layer === 4} onClick={() => { setPlaying(false); selectLayer(cell.layer + 1) }}>下一层</button>
-            </div>
-            {backward && <label>目标数字 <select aria-label="梯度目标数字" value={digit} onChange={event => {
-              const next = Number(event.target.value)
-              setTarget(next)
-              if (cell.layer === 4) setCell({ ...cell, index: next })
-            }}>{model.samples.map(item => <option key={item.digit}>{item.digit}</option>)}</select></label>}
           </div>
           <p className="cnn-hint">{backward
             ? '橙色标记从输出走向输入。网格显示所选数字的分类分数对每层的梯度，模型参数固定。'

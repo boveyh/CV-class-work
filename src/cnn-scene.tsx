@@ -9,15 +9,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { extent, layerCodes, type Cell, type Tensor } from './cnn.ts'
 
 const stops = [-8.1, -4.2, 0, 4.1, 8.2]
-const background = '#f5f7f1'
+const background = '#f5f7fa'
 const palette = {
-  zero: new Color('#dae3d5'), green: new Color('#11785e'), warm: new Color('#ba4821'),
-  ink: new Color('#173c33'), white: new Color('#f8fbf6'),
+  zero: new Color('#dce4e9'), green: new Color('#08776d'), warm: new Color('#c14a21'),
+  ink: new Color('#182837'), white: new Color('#f7fafc'),
 }
 
 export function tensorColor(value: number, max: number, monochrome = false) {
   if (monochrome) return palette.white.clone().lerp(palette.ink, Math.min(1, Math.max(0, value)))
-  return palette.zero.clone().lerp(value < 0 ? palette.warm : palette.green, Math.min(1, Math.abs(value) / max) ** .63)
+  return palette.zero.clone().lerp(value < 0 ? palette.warm : palette.green, Math.min(1, Math.abs(value) / max) ** .48)
 }
 
 function nameplate(code: string, shape: string) {
@@ -26,10 +26,10 @@ function nameplate(code: string, shape: string) {
   paper.height = 132
   const ctx = paper.getContext('2d')!
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#25453a'
+  ctx.fillStyle = '#263e4c'
   ctx.font = '700 35px system-ui'
   ctx.fillText(code, 200, 53)
-  ctx.fillStyle = '#4c675a'
+  ctx.fillStyle = '#486173'
   ctx.font = '28px Consolas, monospace'
   ctx.fillText(shape, 200, 100)
   const map = new CanvasTexture(paper)
@@ -55,17 +55,17 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
   orbit.maxZoom = 3.8
   orbit.minPolarAngle = .45
   orbit.maxPolarAngle = Math.PI / 2.02
-  scene.add(new AmbientLight('#ffffff', 1.32))
-  const light = new DirectionalLight('#fff8eb', 1.28)
+  scene.add(new AmbientLight('#ffffff', 1.15))
+  const light = new DirectionalLight('#ffffff', 1.15)
   light.position.set(3, 9, 10)
   scene.add(light)
-  const floor = new GridHelper(35, 35, '#b8c7b6', '#dee7db')
+  const floor = new GridHelper(35, 35, '#adbfcb', '#dce5ec')
   floor.position.set(0, -1.54, 7)
   scene.add(floor)
   const box = new BoxGeometry()
   const surface = new MeshLambertMaterial({ color: '#ffffff' })
   const edges = new EdgesGeometry(box)
-  const activeOutline = new LineSegments(edges, new LineBasicMaterial({ color: '#9f4a25' }))
+  const activeOutline = new LineSegments(edges, new LineBasicMaterial({ color: '#b44817' }))
   activeOutline.visible = false
   scene.add(activeOutline)
   const sourceMaterial = new LineBasicMaterial({ color: '#1b6745' })
@@ -75,8 +75,8 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
     scene.add(outline)
     return outline
   })
-  const stageMaterial = new MeshLambertMaterial({ color: '#d0dfcf' })
-  const activeStageMaterial = new MeshLambertMaterial({ color: '#83b79c' })
+  const stageMaterial = new MeshLambertMaterial({ color: '#ccd8e2' })
+  const activeStageMaterial = new MeshLambertMaterial({ color: '#64a89c' })
   const bases = stops.map(x => {
     const base = new Mesh(box, stageMaterial)
     base.position.set(x, -1.47, .25)
@@ -213,7 +213,7 @@ function createViewer(host: HTMLDivElement, onPick: (cell: Cell) => void) {
       })
       if (!labels[layerIndex]) {
         const label = nameplate(layerCodes[layerIndex], layer.planes.length + ' × ' + layer.height + ' × ' + layer.width)
-        label.position.set(x, 2.25, .5)
+        label.position.set(x, 2.75, .5)
         scene.add(label)
         labels.push(label)
       }
@@ -278,12 +278,9 @@ export function CnnScene({ layers, cell, backward, sources, onPick }: {
   }, [])
   useEffect(() => { viewer.current?.update(layers, cell, backward, sources) }, [layers, cell, backward, sources])
   return <section className="cnn-viewport" aria-label="三维 CNN 场景">
-    <div className="scene-host" ref={host} data-webgl={unavailable ? 'unavailable' : 'enabled'}>
-      {unavailable && <p role="status">当前浏览器的 WebGL 不可用。下方二维数值表仍可查看实际计算结果。</p>}
-    </div>
     {!unavailable && <div className="scene-toolbar">
       <span>拖动旋转 · 滚轮或双指缩放 · 点击任意格</span>
-      <div className="actions">
+      <div className="actions" role="group" aria-label="三维视角">
         <button aria-label="向左旋转" onClick={() => viewer.current?.nudge(-.25, 0)}>左旋</button>
         <button aria-label="向右旋转" onClick={() => viewer.current?.nudge(.25, 0)}>右旋</button>
         <button onClick={() => viewer.current?.zoom(1.18)}>放大</button>
@@ -292,5 +289,8 @@ export function CnnScene({ layers, cell, backward, sources, onPick }: {
         <button onClick={() => viewer.current?.view()}>复位视角</button>
       </div>
     </div>}
+    <div className="scene-host" ref={host} data-webgl={unavailable ? 'unavailable' : 'enabled'}>
+      {unavailable && <p role="status">当前浏览器的 WebGL 不可用。下方二维数值表仍可查看实际计算结果。</p>}
+    </div>
   </section>
 }

@@ -81,6 +81,7 @@ export const examples: Record<Lab, { label: string; key: string; value: Paramete
 export const tracks = [
   {
     id: 'document', name: '从照片恢复字迹', focus: '基础图像处理', href: '#/lesson',
+    icon: 'tone' as const, topics: ['灰度', '去噪', '插值', '阈值'],
     result: '把一张偏暗、带噪且倾斜的讲义变成可读的字迹掩膜。',
     units: [
       { name: '灰度与亮度', input: '带阴影的 RGB 图像', compute: '对 RGB 加权求灰度，再用 Gamma 调节中间灰度。', output: '亮度图', href: '#/lab/tone?topic=light' },
@@ -91,6 +92,7 @@ export const tracks = [
   },
   {
     id: 'structure', name: '从局部结构到图片拼接', focus: '结构与几何', href: '#/lab/edges',
+    icon: 'splice' as const, topics: ['梯度', 'ORB', 'RANSAC', '融合'],
     result: '先观察局部梯度如何描述结构，再用独立的 ORB 特征做匹配与拼接。',
     units: [
       { name: '观察方向梯度', input: '一张校园建筑灰度图', compute: '点选像素计算 Gx、Gy，再看 Canny 如何细化和连接边缘。', output: '边缘图', href: '#/lab/edges' },
@@ -101,6 +103,7 @@ export const tracks = [
   },
   {
     id: 'detection', name: '从候选框到检测结果', focus: '检测后处理', href: '#/lab/nms?stage=0',
+    icon: 'nms' as const, topics: ['置信度', 'IoU', 'NMS'],
     result: '用同一组三个候选框，观察交并比和置信度如何决定保留集合。',
     units: [
       { name: '查看候选', input: '同类候选框 P、Q、R', compute: '读边界坐标、确认分数高低和待检查的顺序。', output: '位置与分数', href: '#/lab/nms?stage=0' },
@@ -110,6 +113,7 @@ export const tracks = [
   },
   {
     id: 'cnn', name: '从手写像素到数字分类', focus: '神经网络', href: '#/lab/cnn',
+    icon: 'cnn' as const, topics: ['卷积', 'ReLU', '池化', 'Softmax'],
     result: '沿三维网格查看每层张量，观察一个手写数字怎样变成分类结果。',
     units: [
       { name: '读入数字', input: '手写笔迹或 UCI 样例', compute: '将笔迹裁切、居中并采样到模型的输入尺寸。', output: '8×8 像素', href: '#/lab/cnn?layer=0' },

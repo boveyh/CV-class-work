@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import { labs } from './labs.ts'
 import { Home } from './home.tsx'
 import { ExperimentDirectory, LearningPaths } from './learning-pages.tsx'
-import { spliceLink } from './learning.ts'
 import { EdgeReplay, NmsLab } from './replay.tsx'
 import { Splice } from './splice.tsx'
 import { asset } from './ui.tsx'
@@ -58,11 +57,14 @@ function App() {
       <a href="#/" className="brand"><Mark /><span>计算机视觉可视化平台</span></a>
       <nav aria-label="主导航">
         <a href="#/" aria-current={path === '/' ? 'page' : undefined}>首页</a>
-        <a href="#/paths" aria-current={path === '/paths' ? 'page' : undefined}>学习路线</a>
-        <a href="#/labs" aria-current={path === '/labs' ? 'page' : undefined}>实验目录</a>
-        <a href={spliceLink} aria-current={path === '/lab/splice' ? 'page' : undefined}>双图拼接</a>
-        <a href="#/lab/cnn" aria-current={path === '/lab/cnn' ? 'page' : undefined}>CNN 三维</a>
+        <a href="#/paths" aria-current={path === '/paths' ? 'page' : path === '/lesson' ? 'true' : undefined}>学习路线</a>
+        <a href="#/labs" aria-current={path === '/labs' ? 'page' : path.startsWith('/lab/') ? 'true' : undefined}>实验目录</a>
       </nav>
+      <a className="header-source" href="https://github.com/boveyh/CV-class-work">项目源码
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <path d="M6 3h7v7M13 3 6 10m5 1v2H3V5h2" />
+        </svg>
+      </a>
     </div></header>
     {body}
     <footer className="shell site-footer"><span>计算机视觉可视化平台</span>
