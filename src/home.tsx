@@ -11,7 +11,7 @@ const demoModes = {
 } as const
 type Mode = keyof typeof demoModes
 
-function SignalDemo() {
+export function SignalDemo() {
   const demo = useRef<HTMLElement>(null)
   const [input, setInput] = useState<Pixels>()
   const [error, setError] = useState(false)

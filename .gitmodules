@@ -1,0 +1,4 @@
+[submodule "vendor/CVClass"]
+	path = vendor/CVClass
+	url = https://github.com/blinkfy/CVClass.git
+	shallow = true

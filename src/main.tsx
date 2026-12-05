@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { labs } from './labs.ts'
-import { Home } from './home.tsx'
+import { Home, SignalDemo } from './home.tsx'
 import { ExperimentDirectory, LearningPaths } from './learning-pages.tsx'
 import { EdgeReplay, NmsLab } from './replay.tsx'
 import { Splice } from './splice.tsx'
@@ -40,6 +40,7 @@ function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   const { path, query, hash } = current
+  if (path === '/scan') return <main className="embedded-scan"><SignalDemo /></main>
   const lab = path.split('/')[2] as Lab
   const body = path === '/paths' ? <LearningPaths trackId={query.get('track')} requestedStep={query.get('step')} />
     : path === '/labs' ? <ExperimentDirectory />

@@ -1,0 +1,91 @@
+body.home-page-shell,
+.home-page .home-hero {
+    background: #fff;
+}
+
+.home-page .home-hero::before {
+    display: none;
+}
+
+.home-page .home-hero h1 {
+    text-wrap: balance;
+}
+
+.cvclass-scan-hero {
+    display: grid;
+    gap: 14px;
+    align-content: center;
+    justify-items: center;
+    min-width: 0;
+}
+
+.cvclass-scan-frame {
+    display: block;
+    width: min(100%, 430px);
+    border: 0;
+}
+
+.cvclass-scan-hero .hero-flow {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    padding-inline: 0;
+}
+
+.cvclass-scan-hero .flow-step {
+    flex: 1;
+    gap: 5px;
+    text-align: center;
+}
+
+.cvclass-scan-hero .flow-icon {
+    width: min(100%, 48px);
+    height: 48px;
+}
+
+.cvclass-scan-hero .flow-step strong {
+    font-size: 12px;
+    white-space: normal;
+}
+
+.cvclass-scan-hero .flow-arrow {
+    position: static;
+    margin-top: 12px;
+    font-size: 17px;
+    transform: none;
+}
+
+@media (min-width: 1121px) {
+    .home-page .home-hero {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 1fr auto;
+        gap: 14px 36px;
+    }
+
+    .cvclass-scan-hero {
+        display: contents;
+    }
+
+    .cvclass-scan-frame {
+        grid-area: 1 / 2 / span 2;
+        align-self: center;
+        justify-self: center;
+    }
+
+    .cvclass-scan-hero .hero-flow {
+        grid-area: 2 / 1;
+    }
+}
+
+.cvclass-attribution {
+    padding: 18px 24px 28px;
+    color: #475569;
+    text-align: center;
+    font-size: 14px;
+}
+
+.cvclass-attribution a {
+    text-decoration: underline;
+}

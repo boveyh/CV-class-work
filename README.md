@@ -1,36 +1,37 @@
 # 计算机视觉可视化平台
 
-计算机视觉大作业。沿一张偏暗、倾斜的讲义理解灰度、去噪、旋正和分割，再用双图拼接观察匹配误差、投影与融合。四个入门实验可独立打开，另有 Sobel / Canny 预计算回放与三框 NMS。
+首页、课程地图、知识图谱、算法原理和主要实验采用 [CVClass](https://github.com/blinkfy/CVClass) 的静态发布版。上游固定为 `07e974759fb63439ce822d79a2075ad850b25fcf`，源码与素材存放在 `vendor/CVClass` 子模块中。构建保留 CVClass 的 MIT 许可证、各素材包的署名文件及第三方库许可证。
 
-## 学习路线
+本站作业工作台可从主站侧栏或首页底部进入，发布路径为 `/coursework/`。沿一张偏暗、倾斜的讲义理解灰度、去噪、旋正和分割，再用双图拼接观察匹配误差、投影与融合。四个入门实验可独立打开，另有 Sobel / Canny 预计算回放与三框 NMS。
+
+## 本站作业路线
 
 - **从照片恢复字迹**。按灰度与提亮、去噪、旋正、分割的顺序处理一张讲义。每个步骤都能比较 A/B，并把 B 的输出传到下一步。
 - **从局部结构到图片拼接**。在建筑图上点选像素理解 Sobel 方向梯度，逐步回放 Canny，然后进入 ORB 点对匹配、RANSAC 与单应投影实验。Canny 的输出用于讲解局部结构，ORB 实验以原始两图独立计算特征。
 - **从候选框到检测结果**。用同一组三框查看位置与分数、手算 IoU，再逐框播放 NMS 决策。
 - **从手写像素到数字分类**。在可旋转、缩放和点选的三维场景中，观察 8×8 输入、六通道卷积、ReLU、最大池化和十类分类。支持浏览器手写、前向播放与反向梯度。
 
-首页首屏可操作真实扫描演示，浏览器计算灰度、高斯和 Sobel 输出，支持暂停和拖动位置。学习路线页可预览每步的输入、计算和输出，实验目录可按算法搜索。入门工作台可以撤销和重做 B 参数，卷积局部计算与实验阶段都能逐步回看。
-
-路线与讲解形式参考了 CVClass 的首页入口、关卡中的输入与输出说明、卷积逐项计算，以及拼接阶段展示。本项目以自己的讲义、许可校园样例和 A/B 单变量实验实现教学路径。 [CVClass 源码](https://github.com/blinkfy/CVClass/tree/07e974759fb63439ce822d79a2075ad850b25fcf)
+首页首屏可操作本站的真实扫描演示，浏览器计算灰度、高斯和 Sobel 输出，支持暂停和拖动位置。作业工作台的学习路线页可预览每步的输入、计算和输出，实验目录可按算法搜索。入门工作台可以撤销和重做 B 参数，卷积局部计算与实验阶段都能逐步回看。
 
 ## 运行
 
 使用 Node.js 24。
 
 ```powershell
+git submodule update --init
 npm ci
 npm run dev
 npm test
 npm run build
 ```
 
-生产目录为 `dist`。它带有图片、样例 JSON、Worker 和内嵌 WebAssembly 的 OpenCV.js，可在断开外网时通过本地静态服务冷启动。
+`npm run dev` 将组装生产目录 `dist` 并在 5173 端口提供预览网页。只调试作业工作台时可运行 `npm run dev:coursework`。作业工作台的图片、样例 JSON、Worker 和 OpenCV.js 随站发布，支持通过本地 HTTP 离线运行。CVClass 的部分模块按其发布版配置加载 CDN 脚本或远程模型，AI 助手使用访问者自行设置的接口。
 
 ```powershell
 py -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-浏览器打开 [本地拼接深链接](http://127.0.0.1:8000/#/lab/splice?sample=campus-01)。使用本地 HTTP 让模块和 Worker 得到正确的同源加载环境。
+浏览器打开 [本地拼接深链接](http://127.0.0.1:8000/coursework/#/lab/splice?sample=campus-01)。使用本地 HTTP 让模块和 Worker 得到正确的同源加载环境。
 
 ## CNN 模型
 
@@ -77,6 +78,6 @@ py scripts/generate_samples.py science-a.jpg --alternate science-b.jpg --other s
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` 中的 GitHub Actions 在 `main` 更新后构建和发布。仓库 Pages 的发布源使用 **GitHub Actions**。Vite 使用相对 base，深链接通过 Hash 路由定位。
+`.github/workflows/pages.yml` 中的 GitHub Actions 在 `main` 更新后签出 CVClass 子模块、构建并发布。主站路径由构建时的 `CVCLASS_BASE_PATH` 控制，Pages 工作流将其设为仓库名。作业工作台继续使用 Vite 相对 base 和 Hash 路由，旧的 `/#/lab/…` 等入口会跳到 `/coursework/`。
 
-[Pages 拼接入口](https://boveyh.github.io/CV-class-work/#/lab/splice?sample=campus-01) · [GitHub Pages 发布配置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Vite 静态部署](https://vite.dev/guide/static-deploy)
+[主站](https://boveyh.github.io/CV-class-work/) · [Pages 作业拼接入口](https://boveyh.github.io/CV-class-work/coursework/#/lab/splice?sample=campus-01)

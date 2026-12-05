@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/copy_notices.mjs",
+    "dev": "npm run build && vite preview --port 5173",
+    "dev:coursework": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/copy_notices.mjs && node scripts/assemble_site.mjs",
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts"
   },
@@ -16,6 +17,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "0.187.0",
