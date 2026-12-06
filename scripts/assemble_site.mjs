@@ -1,6 +1,7 @@
 import { copyFile, cp, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { courseContent, homeContent, siteFooter, siteHeader } from './site-pages.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const source = join(root, 'vendor', 'CVClass')
@@ -41,22 +42,28 @@ await cp(docs, output, {
 await Promise.all([
   copyFile(join(source, 'LICENSE'), join(output, 'CVClass-LICENSE.txt')),
   copyFile(join(root, 'scripts', 'cvclass-overrides.css'), join(output, 'cvclass-overrides.css')),
+  copyFile(join(root, 'scripts', 'site-client.js'), join(output, 'site-client.js')),
 ])
 
 const title = '计算机视觉可视化平台'
+const curriculum = JSON.parse(await readFile(join(docs, 'static/assets/data/cv_quest_map.json'), 'utf8'))
 const courseworkLink = `<a href="${base}/coursework/">本站课程作业实验</a>`
 const scanFrame = `<iframe class="cvclass-scan-frame" src="${base}/coursework/#/scan"
-                title="校园照片实时扫描演示" height="420"></iframe>
-            <script>
-                const scanFrame = document.querySelector('.cvclass-scan-frame');
-                scanFrame.addEventListener('load', () => {
-                    const scanBody = scanFrame.contentDocument?.body;
-                    if (!scanBody) return;
-                    new ResizeObserver(([entry]) => {
-                        if (entry.contentRect.height) scanFrame.height = Math.ceil(entry.contentRect.height);
-                    }).observe(scanBody);
-                });
-            </script>`
+                title="校园照片实时扫描演示" height="420"></iframe>`
+
+// Recolor interface styles while keeping numerical color maps in experiment scripts.
+const palette = {
+  '#2563eb': '#c84920', '#1d5cff': '#c84920', '#1d63f2': '#c84920', '#3b82f6': '#c84920',
+  '#1d4ed8': '#a13a17', '#1e40af': '#a13a17', '#1055de': '#a13a17', '#1056e8': '#c84920',
+  '#eff6ff': '#f4f6f8', '#eef6ff': '#f4f6f8', '#dbeafe': '#fff1e9', '#f0f7ff': '#f4f6f8',
+}
+const cssDirectory = join(output, 'static/css')
+for (const name of await readdir(cssDirectory, { recursive: true })) {
+  if (!name.endsWith('.css')) continue
+  const file = join(cssDirectory, name)
+  const css = await readFile(file, 'utf8')
+  await writeFile(file, css.replace(/#[a-f\d]{6}\b/gi, color => palette[color.toLowerCase()] ?? color))
+}
 
 for (const name of pages) {
   const file = join(output, name)
@@ -72,6 +79,7 @@ for (const name of pages) {
     .replace(/^[ \t]*<script src="[^"\n]*\/(?:ai_assistant|html2canvas\.min)\.js[^"\n]*"><\/script>\r?\n/gm, '')
     .replaceAll('<strong>计算机视觉教学平台</strong>', `<strong>${title}</strong>`)
     .replaceAll('aria-label="计算机视觉教学平台首页"', `aria-label="${title}首页"`)
+    .replaceAll('>CV Lab</span>', '>课程导航</span>')
     .replace('class="github-button" href="https://github.com/blinkfy/CVClass"', 'class="github-button" href="https://github.com/boveyh/CV-class-work"')
     .replace('<div class="sidebar-category">学习入口</div>', '<div class="sidebar-category">学习入口</div>' + courseworkLink)
 
@@ -79,22 +87,38 @@ for (const name of pages) {
     html = html.replace('link.href = path;', 'link.href = window.cvclassUrl("/" + path);')
   }
 
+  const isHome = name === 'index.html' || name === '404.html'
+  const isCourse = name.startsWith('learning-path/')
+  const active = isHome ? 'home' : isCourse ? 'courses' : name.startsWith('knowledge-graph/') ? 'graph'
+    : name.startsWith('principles/') ? 'principles' : 'experiments'
+  html = html.replace(/<header class="site-header"[\s\S]*?<\/header>/, '')
+    .replace(/<button id="sidebarToggle"[\s\S]*?<\/button>/, '')
+    .replace(/<body class="([^"]*)">/, (_, classes) => `<body class="${classes} site-theme">${siteHeader(base, active)}`)
+    .replace('</head>', `<link rel="stylesheet" href="${base}/cvclass-overrides.css"></head>`)
+    .replace(/<link rel="icon" href="[^"]*">/, `<link rel="icon" href="${base}/coursework/platform-mark.svg" type="image/svg+xml">`)
+    .replace('</body>', `${siteFooter(base)}<script type="module" src="${base}/site-client.js"></script></body>`)
+
+  if (isHome || isCourse) {
+    const content = isHome ? homeContent(base, curriculum, scanFrame) : courseContent(base, curriculum)
+    html = html.replace(/<main class="main-content">[\s\S]*?<\/main>/,
+      `<main class="main-content"><div class="content-shell">${content}</div></main>`)
+    if (isCourse) html = html.replace(/<script src="[^"]*\/pages\/learning_path\.js[^"]*"><\/script>/, '')
+  }
+
   if (name === 'index.html' || name === '404.html') {
-    html = html.replace('</head>', `<link rel="stylesheet" href="${base}/cvclass-overrides.css">
-    <script>
+    html = html.replace('</head>', `<script>
         if (/^#\\/(?:paths|labs|lesson|lab)(?:[/?]|$)/.test(location.hash)) {
             location.replace(${JSON.stringify(base + '/coursework/')} + location.hash);
         }
     </script>
     </head>`)
       .replace('<title>计算机视觉教学平台</title>', `<title>${title}</title>`)
-      .replace('>从像素到视觉理解</h1>', `>${title}</h1>`)
-      .replace('>计算机视觉通识与算法可视化平台</p>', '>从像素到视觉理解</p>')
-      .replace('<div class="home-hero-visual" aria-label="计算机视觉流程示意">', '<div class="home-hero-visual cvclass-scan-hero" aria-label="图像扫描与计算机视觉流程">')
-      .replace(/<img class="hero-bg-image"[^>]*>/, scanFrame)
-      .replace('</main>', `<footer class="cvclass-attribution">${courseworkLink} ·
-        <a href="${base}/CVClass-LICENSE.txt">第三方许可</a></footer>
-    </main>`)
+  }
+  if (name === 'grayscale/index.html') {
+    html = html.replace('<section class="station01-page">', `<nav class="experiment-course-nav" aria-label="学习顺序">
+      <a href="${base}/learning-path/#level-01-image-basic">返回基础课程</a>
+      <span>像素、颜色与亮度</span><a href="${base}/learning-path/#level-05-convolution">接着学习卷积与滤波</a></nav>
+    <section class="station01-page">`)
   }
   await writeFile(file, html)
 }

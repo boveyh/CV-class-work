@@ -1,13 +1,19 @@
+@font-face {
+  font-family: "Platform Sans";
+  src: url('/fonts/noto-sans-sc.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  font-family: "Platform Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   color: #192731;
   background: #fff;
   --paper: #fff;
   --surface: #fafbfc;
-  --ink: #192731;
-  --muted: #4c5b67;
-  --line: #dce3e8;
-  --deep: #1d5e4d;
+  --ink: #182126;
+  --muted: #586473;
+  --line: #dde2e7;
+  --deep: #c84920;
   --accent: #9b451e;
   --light-orange: #f4e2d3;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -20,12 +26,12 @@ button, input, select { font: inherit; }
 button, select, .button { border: 1px solid #bfcdd1; border-radius: 7px; background: var(--surface); color: var(--ink); }
 button, .button { cursor: pointer; padding: 8px 12px; min-height: 40px; }
 button:disabled, select:disabled { opacity: .55; cursor: default; }
-button:hover:not(:disabled), .button:hover { border-color: var(--deep); background: #e9f2e9; }
+button:hover:not(:disabled), .button:hover { border-color: var(--deep); background: #fff1e9; }
 button[aria-pressed="true"], .primary { color: white; background: var(--deep); border-color: var(--deep); }
-button[aria-pressed="true"]:hover:not(:disabled), .primary:hover { background: #28745f; color: white; }
+button[aria-pressed="true"]:hover:not(:disabled), .primary:hover { background: #a13a17; color: white; }
 select { min-height: 40px; padding: 5px 8px; max-width: 100%; }
-input[type="range"] { width: 100%; accent-color: #29745e; margin: 5px 0 0; min-height: 24px; }
-*:focus-visible { outline: 2px solid #29745e; outline-offset: 3px; }
+input[type="range"] { width: 100%; accent-color: var(--deep); margin: 5px 0 0; min-height: 24px; }
+*:focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
 figure, p { margin: 0; }
