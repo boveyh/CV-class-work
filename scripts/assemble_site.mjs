@@ -1,6 +1,7 @@
 import { copyFile, cp, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 import { courseContent, homeContent, siteFooter, siteHeader } from './site-pages.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -44,6 +45,10 @@ await Promise.all([
   copyFile(join(root, 'scripts', 'cvclass-overrides.css'), join(output, 'cvclass-overrides.css')),
   copyFile(join(root, 'scripts', 'site-client.js'), join(output, 'site-client.js')),
 ])
+const siteVersion = createHash('sha256')
+  .update(await readFile(join(output, 'cvclass-overrides.css')))
+  .update(await readFile(join(output, 'site-client.js')))
+  .digest('hex').slice(0, 12)
 
 const title = '计算机视觉可视化平台'
 const curriculum = JSON.parse(await readFile(join(docs, 'static/assets/data/cv_quest_map.json'), 'utf8'))
@@ -94,9 +99,9 @@ for (const name of pages) {
   html = html.replace(/<header class="site-header"[\s\S]*?<\/header>/, '')
     .replace(/<button id="sidebarToggle"[\s\S]*?<\/button>/, '')
     .replace(/<body class="([^"]*)">/, (_, classes) => `<body class="${classes} site-theme">${siteHeader(base, active)}`)
-    .replace('</head>', `<link rel="stylesheet" href="${base}/cvclass-overrides.css"></head>`)
+    .replace('</head>', `<link rel="stylesheet" href="${base}/cvclass-overrides.css?v=${siteVersion}"></head>`)
     .replace(/<link rel="icon" href="[^"]*">/, `<link rel="icon" href="${base}/coursework/platform-mark.svg" type="image/svg+xml">`)
-    .replace('</body>', `${siteFooter(base)}<script type="module" src="${base}/site-client.js"></script></body>`)
+    .replace('</body>', `${siteFooter(base)}<script type="module" src="${base}/site-client.js?v=${siteVersion}"></script></body>`)
 
   if (isHome || isCourse) {
     const content = isHome ? homeContent(base, curriculum, scanFrame) : courseContent(base, curriculum)

@@ -9,7 +9,7 @@ export function siteHeader(base, active = 'home') {
     ['principles', '/principles/', '算法原理'],
   ]
   return `<header class="site-topbar">
-    <div class="platform-brand-group"><button id="sidebarToggle" class="platform-menu" type="button" aria-label="展开或收起课程导航">
+    <div class="platform-brand-group"><button id="sidebarToggle" class="platform-menu" type="button" aria-label="展开或收起课程导航" aria-controls="sidebar" aria-expanded="false">
       <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
       <a class="platform-brand" href="${base}/"><img src="${base}/coursework/platform-mark.svg" width="34" height="34" alt="">
       <span>计算机视觉可视化平台</span></a></div>
